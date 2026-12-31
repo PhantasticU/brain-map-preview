@@ -27,6 +27,53 @@ function atlasRoute(text) {
   return hash;
 }
 
+// Load the same-origin edition only for an inspection link. Never fetch the pasted
+// URL or send the fragment, and never let a delayed check validate a later edit.
+let targets, checkedRoute = "", routeChange = 0;
+async function validateRoute() {
+  const request = ++routeChange;
+  const field = byId("route");
+  const route = atlasRoute(field.value.trim());
+  const reopen = byId("reopen");
+  const hint = byId("target-status");
+  checkedRoute = "";
+  hint.textContent = "";
+  reopen.hidden = true;
+  reopen.querySelector("a").removeAttribute("href");
+  byId("copy").disabled = byId("download").disabled = false;
+  if (!route) return;
+  const target = new URLSearchParams(route.slice(1)).get("inspect");
+  if (target) {
+    hint.textContent = "Checking this record in the preview…";
+    byId("copy").disabled = byId("download").disabled = true;
+    try {
+      targets ??= Promise.all([import("../state.js"), fetch("../data/atlas.json", { redirect: "error" })])
+        .then(async ([state, response]) => {
+          if (!response.ok) throw new Error();
+          const atlas = await response.json();
+          if (atlas.manifest.git_commit !== revision) throw new Error();
+          return state.inspectionTargets(atlas);
+        });
+      const ids = await targets;
+      if (request !== routeChange) return;
+      if (!ids.has(target)) {
+        hint.textContent = "This record is missing from this edition. Copy the link again from the atlas.";
+        return;
+      }
+    } catch {
+      targets = undefined;
+      if (request !== routeChange) return;
+      hint.textContent = "The record could not be checked. Reopen the preview or reply privately in plain text.";
+      return;
+    }
+    hint.textContent = "";
+    byId("copy").disabled = byId("download").disabled = false;
+  }
+  checkedRoute = route;
+  reopen.querySelector("a").href = "/" + route;
+  reopen.hidden = false;
+}
+
 function readDraft() {
   const data = { version: 1, snapshot, revision, kind: byId("kind").value,
     assistance: byId("assistance").value, credit: byId("credit").value };
@@ -35,7 +82,7 @@ function readDraft() {
     const trimmed = field.value.trim();
     const value = key === "route" ? atlasRoute(trimmed) : trimmed;
     let error = "";
-    if (key === "route" && !value) error = "Use Copy link in this atlas. Clear any search text first.";
+    if (key === "route" && (!value || value !== checkedRoute)) error = "Use Copy claim without search in the ledger, or clear search and copy the link again.";
     else if (!value && field.required) error = "Please complete this field.";
     else if ([...value].length > 1200) error = "Please use 1,200 characters or fewer.";
     else if (/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069\ud800-\udfff]/u.test(value)) {
@@ -84,11 +131,7 @@ draft.addEventListener("input", event => {
   event.target.setCustomValidity("");
   clearResult();
   if (event.target.id === "kind") updateSource();
-  if (event.target.id === "route") {
-    const route = atlasRoute(event.target.value.trim());
-    byId("reopen").hidden = !route;
-    byId("reopen").querySelector("a").href = "/" + route;
-  }
+  if (event.target.id === "route") validateRoute();
 });
 
 byId("copy").addEventListener("click", async () => {
@@ -130,6 +173,8 @@ draft.hidden = false;
 document.querySelector('form[action="/logout"]').addEventListener("submit", () => {
   clearResult();
   for (const field of draft.querySelectorAll("input, textarea")) field.value = "";
+  targets = undefined;
+  validateRoute();
   for (const choice of draft.querySelectorAll("select")) choice.selectedIndex = 0;
   byId("reopen").hidden = true;
   byId("reopen").querySelector("a").removeAttribute("href");

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-atlas-state="loading">
+<html lang="en" data-atlas-state="loading" data-private-preview>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -107,7 +107,7 @@
                   <select id="wiring-species">
                     <option value="human-derived">Human + animal inferences</option>
                     <option value="all">All recorded species</option>
-                    <option value="NCBITaxon:9606">Human studies only</option>
+                    <option value="NCBITaxon:9606">Human-tagged records</option>
                     <option value="NCBITaxon:9541">Cynomolgus macaque</option>
                     <option value="NCBITaxon:9544">Rhesus macaque</option>
                     <option value="NCBITaxon:10116">Rat</option>
@@ -132,8 +132,8 @@
                     <option value="0">T0+ · All records</option>
                     <option value="1">T1+ · Include candidates</option>
                     <option value="2" selected>T2+ · Eligible studies</option>
-                    <option value="3">T3+ · Two readers</option>
-                    <option value="4">T4 · Cross-provider or expert</option>
+                    <option value="3">T3+ · Two AI readers</option>
+                    <option value="4">T4 · AI agreement or expert</option>
                   </select>
                 </label>
                 <label class="ctrl-group">
@@ -172,7 +172,13 @@
                   <button type="button" id="wiring-mode-schematic" class="seg-btn" aria-pressed="true">Schematic</button>
                   <button type="button" id="wiring-mode-matrix" class="seg-btn" aria-pressed="false">Matrix</button>
                 </div>
-                <span id="wiring-kpis" class="plate-counts" title="Regions and pathways matching the current filters"></span>
+                <div class="plate-counts">
+                  <span id="wiring-kpis" title="Regions and pathways matching the current filters"></span>
+                  <span id="wiring-structure-key" class="legend-item" hidden>
+                    <span class="legend-swatch dot-ends" aria-hidden="true" style="background:var(--dmri)"></span>
+                    Structure only · effect unresolved
+                  </span>
+                </div>
                 <label class="region-select">
                   <span class="sr-only">Find a region on this plate</span>
                   <select id="wiring-region"></select>
@@ -681,7 +687,7 @@
               <select id="tracer-species">
                 <option value="human-derived">Human + animal inferences</option>
                 <option value="all">All Species</option>
-                <option value="NCBITaxon:9606">Human studies only</option>
+                <option value="NCBITaxon:9606">Human-tagged records</option>
                 <option value="NCBITaxon:9541">Cynomolgus macaque (NCBITaxon:9541)</option>
                 <option value="NCBITaxon:9544">Rhesus macaque (NCBITaxon:9544)</option>
                 <option value="NCBITaxon:9539">Macaque, species unspecified (NCBITaxon:9539)</option>
@@ -719,7 +725,7 @@
                 <option value="1">T1+ · Include candidates</option>
                 <option value="2" selected>T2+</option>
                 <option value="3">T3+</option>
-                <option value="4">T4 (Cross-provider or expert)</option>
+                <option value="4">T4 (AI agreement or expert)</option>
               </select>
             </label>
             <label class="ctrl-group">
@@ -784,7 +790,7 @@
             <span>Claim source tier</span>
             <select id="ledger-tier">
               <option value="all">All tiers</option>
-              <option value="T4">T4 (Cross-provider or expert)</option>
+              <option value="T4">T4 (AI agreement or expert)</option>
               <option value="T3">T3 / T3-blind</option>
               <option value="T2">T2</option>
               <option value="T1">T1</option>
@@ -981,6 +987,10 @@
         <button type="button" id="inspector-copy-link" class="btn btn-subtle">Copy link</button>
         <button type="button" id="inspector-close" class="icon-btn" aria-label="Close evidence inspector">&times;</button>
       </header>
+      <div id="ledger-claim-share" hidden>
+        <button type="button" id="claim-copy-link" class="btn btn-subtle">Copy claim without search</button>
+        <span>Copy link above keeps any search text and filters.</span>
+      </div>
       <div id="inspector-body" class="inspector-body"></div>
     </div>
   </dialog>

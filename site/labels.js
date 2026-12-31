@@ -1,4 +1,22 @@
 // Shared text formatting for atlas views and the offline search catalogue.
+// Describe the evidence in this record. A hold says nothing about biological absence.
+const HELD = {
+  localization: ["Lumbar tissue · release inferred", "Human lumbar spinal cord. Staining and synaptic contacts locate GABA and associated markers. Release is inferred. The cited observations do not measure it."],
+  calcium_response: ["Human receptor in hamster cells · calcium response", "Chinese hamster ovary cells expressed the human receptor. The linked functional assay measured a calcium response. It cannot by itself establish binding."],
+  binding_unverified: ["Human receptor in hamster cells · binding under review", "Chinese hamster ovary cells expressed the human receptor. Binding and calcium responses are reported separately. The binding evidence has not cleared review."],
+  synthesis_markers: ["Cell markers · synthesis inferred", "Markers identify cells associated with the transmitter. These observations do not measure its production."],
+  cell_location: ["Cell location · synthesis inferred", "The source identifies a cell population. Its location alone does not demonstrate transmitter production."],
+  synthesis_unresolved: ["Synthesis unresolved", "The available evidence has not established synthesis at this site."],
+  binding_unresolved: ["Binding unresolved", "The available evidence has not established binding for this pair."],
+  release_unresolved: ["Release unresolved", "The available evidence has not established release from this source."],
+};
+
+export function relationScopeText(edge, detail = false) {
+  const scope = edge?.relation_scope;
+  if (scope?.decision !== "held") return "";
+  return HELD[scope.basis]?.[detail ? 1 : 0] || "Relation unresolved";
+}
+
 export const SPECIES_LABEL = {
   "NCBITaxon:9606": "Human",
   "NCBITaxon:9544": "Rhesus macaque",

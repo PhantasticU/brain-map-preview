@@ -645,8 +645,19 @@ p.pill { white-space: normal; max-width: 100%; overflow-wrap: anywhere; border-r
   background: var(--surface);
   border-block-end: 1px solid var(--border);
 }
-.plate-counts { margin-inline: .25rem auto; font-size: .84rem; color: var(--ink-muted); }
+.plate-counts {
+  display: flex;
+  flex: 1 1 14rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .1rem .9rem;
+  margin-inline: .25rem auto;
+  font-size: .84rem;
+  color: var(--ink-muted);
+}
 .plate-counts b { color: var(--ink); }
+#wiring-structure-key { font-size: .78rem; }
+#wiring-structure-key[hidden] { display: none; }
 .region-select { flex: 0 1 12.5rem; min-width: 0; }
 #wiring-region { width: 100%; font-size: .85rem; }
 #wiring-reset-selection { width: 30px; height: 30px; }
@@ -1089,6 +1100,7 @@ p.pill { white-space: normal; max-width: 100%; overflow-wrap: anywhere; border-r
 }
 .sys-section .entity-chip { display: inline; line-height: 1.45; text-align: left; }
 .sys-section .entity-chip small { margin-inline-start: .3rem; font-size: .75rem; }
+.sys-section .entity-chip .relation-summary { display: block; margin: .1rem 0 0; color: var(--ink); }
 .entity-chip:hover { border-color: var(--accent); background: var(--accent-soft); }
 .entity-chip.is-contested { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); font-weight: 600; }
 
@@ -1418,6 +1430,17 @@ dialog#inspector-dialog::backdrop {
   line-height: 1.25;
 }
 
+#ledger-claim-share:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem .75rem;
+  padding: .65rem 1.2rem;
+  border-block-end: 1px solid var(--border);
+  font-size: .8rem;
+  color: var(--ink-muted);
+}
+#ledger-claim-share span { flex: 1 1 13rem; }
 .inspector-body {
   overflow-wrap: anywhere;
   padding: 1rem 1.2rem 2rem;

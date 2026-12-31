@@ -8,8 +8,8 @@ Asked to read evidence independently? Check with your organiser **before opening
 
 Pick one claim, label or interaction. What would you change and why? Give the strongest defence of the current version, too.
 
-- Note **Atlas revision** in the welcome footer. Clear search, use **Copy link** and test in a fresh tab. Share only the `#tab=` fragment. Omit the host, query string and sensitive parameters.
-- Include the heading and exact words or steps. For example, at `559a89d`, `#tab=systems&system=light`, under **Visual field**, keep **Point in view** on **Left field**. Switch **Source eye** from **Left eye** to **Right eye**. Add what you expected and saw.
+- Note **Atlas revision** in the welcome footer. For a selected ledger claim, use **Copy claim without search**. For other views, clear search before using **Copy link**. Test in a fresh tab. Share only the `#tab=` fragment, with no `q=` parameter. Omit the host, query string and sensitive parameters.
+- Include the heading and exact words or steps. For example, at `d00ab30`, `#tab=systems&system=light`, under **Visual field**, keep **Point in view** on **Left field**. Switch **Source eye** from **Left eye** to **Right eye**. Add what you expected and saw.
 - For evidence, give a public paper ID and figure, table or passage if available. Separate species and measurements from interpretation. Flag missing, inaccessible or inconclusive evidence.
 - Without names, distinguish each human’s checks from AI work. Note shared sources and unverified steps.
 

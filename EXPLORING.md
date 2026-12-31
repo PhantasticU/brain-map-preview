@@ -1,0 +1,38 @@
+# Exploring the data after your first visit
+
+Use the local file `site/data/atlas.json` from edition `d00ab30`. Keep it within the invited group. The browser and this file present the same evidence. Comparing them checks consistency and gives no independent reading of a paper.
+
+## From a link to a citation
+
+1. Start at the `inspect` value in a copied link. Decode it once. A claim ends in a suffix such as `#a1`, encoded as `%23a1`.
+2. A pathway ID starting with `hp-` identifies a record in `derived_human_pathways`. Check its direction flags and human applicability. Follow each study’s `edge_id` in the relevant list, such as `direct_human_structural`, to `edges`. Source and target order alone cannot establish direction.
+3. For claims, look under `assertions` in `nodes`, `edges`, `values` and `assays`. Some records have only parent citations. An empty parent `verification.citations` can coexist with citations on individual claims.
+4. Read **each** citation’s `support` and `locator`, then look up `ref` in `references`. A citation can qualify only part of a claim. A missing field is not a negative result.
+
+## Worked example
+
+From the clone root, this read-only Python example checks every citation for the selected connection.
+
+```sh
+python3 - <<'PY'
+import json
+from pathlib import Path
+
+atlas = json.loads(Path("site/data/atlas.json").read_text(encoding="utf-8"))
+edge = next(e for e in atlas["edges"] if e["id"] == "e.spinal_cord.releases.gaba")
+print(edge["status"], edge["projection_status"], edge["relation_scope"])
+for claim in edge.get("assertions", []):
+    print(claim["id"], claim["text"], claim["tier"])
+    for cite in claim.get("citations", []):
+        ref = atlas["references"][cite["ref"]]
+        print(cite["support"], cite["locator"], ref["title"])
+PY
+```
+
+The observations support anatomical localization in human lumbar tissue. The proposed release event remains an inference. Check `relation_scope` alongside `projection_status` and the association tier. A source tier describes source checks. It cannot settle the biological inference or grant human review credit.
+
+For studies involving a human molecule, check which cells or tissue supplied the measurement. For transmitter claims, use the matching entry in `attribute_support` before applying a sign or grade to a transmitter. The whole connection can include another population.
+
+The compact file stores common defaults once. For each citation, use its own `method_roles` if present. Otherwise look up its evidence label in the root `method_roles` dictionary, falling back to `unclassified` when there is no label. Similarly, use the citation’s `source_class` or the root `source_classes` entry. A default based on a label carries less detail than a paper-specific assessment.
+
+For feedback, follow the [contribution guide](CONTRIBUTING.md).

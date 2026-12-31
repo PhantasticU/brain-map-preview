@@ -10,8 +10,8 @@ credentials, private links, unpublished material and attachments.
 -->
 
 ### Revision and view
-<!-- Use the welcome footer and Copy link. For example, 559a89d, #tab=systems&system=light.
-Clear search first. Include only the fragment, without host, query or sensitive parameters. -->
+<!-- Use the welcome footer and Copy link. For example, d00ab30, #tab=systems&system=light.
+For an open ledger claim use Copy claim without search. Otherwise clear search first. Include only the fragment. Leave out host, q= and sensitive parameters. -->
 
 ### What happened?
 <!-- Give the heading, exact wording or steps, expected result and what you saw in a fresh tab. -->

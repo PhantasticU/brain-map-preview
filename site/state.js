@@ -53,6 +53,18 @@ function questionSources(atlas, id) {
   return { uses, pubs, samples, materials, analyses, ids: [...materials, ...pubs, ...samples, ...analyses] };
 }
 
+// The private draft form can check an inspector target without rendering the atlas.
+export function inspectionTargets(atlas, assertions, observationIds) {
+  const groups = [atlas.nodes, atlas.edges, atlas.assays, atlas.values];
+  const claims = assertions ?? groups.flatMap(group => group.flatMap(row => row.assertions || []));
+  const ids = new Set(observationIds ?? atlas.value_clouds.flatMap(c =>
+    (c.observations || []).filter(r => r.comparison).map(r => r.id)));
+  for (const rows of [...groups, claims, atlas.homology, atlas.derived_human_pathways]) {
+    for (const row of rows) ids.add(row.id);
+  }
+  return ids;
+}
+
 export function createModel(atlas, assertions, controls, observations) {
   const defaults = {};
   for (const [tab, group] of Object.entries(controls)) {
@@ -66,10 +78,7 @@ export function createModel(atlas, assertions, controls, observations) {
   const sources = new Map(atlas.research_questions.map(q => [q.id, questionSources(atlas, q.id)]));
   defaults.research.check = "";
   defaults.research.origin = sources.get(defaults.research.question).ids[0] || "";
-  const inspectable = new Set(observations.keys());
-  for (const rows of [atlas.nodes, atlas.edges, atlas.assays, atlas.values, assertions, atlas.homology, atlas.derived_human_pathways]) {
-    for (const row of rows) inspectable.add(row.id);
-  }
+  const inspectable = inspectionTargets(atlas, assertions, observations.keys());
   return { atlas, assertions, controls, defaults, sources, inspectable };
 }
 
@@ -305,6 +314,13 @@ export function linkFor(model, state) {
   }
   if (inspect) params.set("inspect", inspect);
   return `#${params}`;
+}
+
+// Start from defaults so even future ledger filters stay out of a claim-only link.
+export function ledgerClaimLink(model, state) {
+  const { tab, inspect } = state;
+  if (tab !== LEDGER_TAB || !inspect || !model.assertions.some(a => a.id === inspect)) return "";
+  return linkFor(model, { tab, inspect, views: model.defaults });
 }
 
 // User actions edit a view. History and shared links restore a whole view in one step.

@@ -3,7 +3,7 @@
 // Cajal-inspired cyclic hippocampal loop, Hippocampome-style adjacency matrix,
 // Student-t slab-and-interval Value Clouds with REML forest diamonds, and standalone SVG export.
 
-import { citationCautions, reviewNote, cleanLabel, esc, speciesName, SPECIES_LABEL, MYELIN_MARKERS } from "./labels.js";
+import { citationCautions, reviewNote, cleanLabel, esc, speciesName, relationScopeText, SPECIES_LABEL, MYELIN_MARKERS } from "./labels.js";
 import { externalLink, safeUrl, doiUrl, pubmedUrl } from "./links.js";
 import { setupHistory } from "./history.js";
 import { studyProfile, sourceSummary, verificationSummary } from "./studies.js";
@@ -19,12 +19,12 @@ import { painPanel, painContext } from "./pain.js";
 import { renderLight } from "./light.js";
 import { pupilPanel, pupilContext } from "./pupil.js";
 import { olfactionPanel, odorContext } from "./olfaction.js";
-import { fieldsFor, createModel, initialState, transition, linkFor, systemView, studySample, ledgerQuery, ledgerView, PAGE_SIZE } from "./state.js";
+import { fieldsFor, createModel, initialState, transition, linkFor, systemView, studySample, ledgerClaimLink, ledgerQuery, ledgerView, PAGE_SIZE } from "./state.js";
 
 function routeLabel({ kind, tier }) {
   if (kind === "structural") return tier < 2 ? "Candidate structure" : "Structure";
   if (kind === "directed") return "Direction";
-  return kind === "proposal" ? "Proposed" : "Association";
+  return kind === "proposal" ? "Proposed" : tier < 2 ? "Candidate association" : "Association";
 }
 
 function routePill(label, tier) {
@@ -94,7 +94,9 @@ let navigation, reaching, touch, baroreflex, localReview, renderPapers;
 
 function distributionLabel(manifest) {
   return manifest.distribution === "research" ? "Local research only · Check source terms"
-    : "Public atlas · Default data licence CC BY 4.0";
+    : document.documentElement.hasAttribute("data-private-preview")
+      ? "Private preview · Keep within the invited group · Default data licence CC BY 4.0"
+      : "Public atlas · Default data licence CC BY 4.0";
 }
 
 function setupCredits(manifest) {
@@ -154,7 +156,7 @@ function sourceMeaning(tier) {
 function evLevelPill(level) {
   if (level === "primary") return `<span class="pill pill-ok">primary</span>`;
   if (level === "mixed") return `<span class="pill pill-accent">mixed</span>`;
-  if (level === "review") return `<span class="pill pill-warn">review</span>`;
+  if (level === "review") return `<span class="pill pill-warn">review role</span>`;
   return `<span class="pill pill-neutral">${esc(level || "unknown")}</span>`;
 }
 
@@ -728,6 +730,9 @@ function dispatch(action) {
     writeControls(tab);
   }
   if (initial || STATE.search !== previous.search) renderSearch(STATE.search);
+  if (initial || inspect !== previous.inspect || tab !== previous.tab) {
+    document.getElementById("ledger-claim-share").hidden = !ledgerClaimLink(MODEL, STATE);
+  }
   if (inspect && (inspect !== previous.inspect || ledgerQuery(STATE) !== ledgerQuery(previous))) {
     renderInspector(inspect);
   }
@@ -735,7 +740,7 @@ function dispatch(action) {
     const messages = { pending: "Copying…", copied: "Copied!", copyFailed: "Retry copy" };
     for (const button of document.querySelectorAll('button[id$="-copy-link"]')) {
       const phase = STATE.copy?.button === button.id ? STATE.copy.phase : null;
-      button.textContent = messages[phase] || "Copy link";
+      button.textContent = messages[phase] || button.dataset.label;
       button.setAttribute("aria-busy", phase === "pending");
     }
   }
@@ -1603,6 +1608,10 @@ function figureRequirement(target, ref) {
     : "";
 }
 
+function transmitterLabel(claim) {
+  return `${cleanLabel(claim.transmitter)} · ${claim.sign || "effect unresolved"}`;
+}
+
 function renderInspector(id) {
   const dialog = document.getElementById("inspector-dialog");
   const titleEl = document.getElementById("inspector-title");
@@ -1730,7 +1739,7 @@ function renderInspector(id) {
   const isEdge = Boolean(item.source && item.target);
   const projection = isEdge && humanDirection(item);
   const v = item.verification || {};
-  kindEl.textContent = isEdge ? `EDGE · ${item.relation.toUpperCase()}` : `${(item.kind || (assay ? "ASSAY" : "VALUE")).toUpperCase()}`;
+  kindEl.textContent = isEdge ? `${relationScopeText(item) ? "RELATION HELD" : "EDGE"} · ${item.relation.toUpperCase()}` : `${(item.kind || (assay ? "ASSAY" : "VALUE")).toUpperCase()}`;
   titleEl.textContent = isEdge
     ? `${cleanLabel(NODES_BY_ID.get(item.source)?.label || item.source)} ${edgeGlyph(item)} ${cleanLabel(NODES_BY_ID.get(item.target)?.label || item.target)}`
     : cleanLabel(item.label || item.id);
@@ -1767,8 +1776,9 @@ function renderInspector(id) {
       }
     }
     if (item.association_tier != null) {
-      parts.push(`<p class="connection-limit"><strong>Association T${item.association_tier}</strong>
-        ${item.association_tier < 2 ? "Evidence at the stated taxon is insufficient for a T2 route. " : ""}
+      const limit = relationScopeText(item, true);
+      parts.push(`<p class="connection-limit"><strong>Association T${item.association_tier}${limit ? " · Relation held" : ""}</strong>
+        ${limit ? esc(limit) : item.association_tier < 2 ? "Insufficient evidence for a T2 route." : ""}
         An association alone cannot establish the direction or net effect of a neural signal.</p>`);
     }
     if (item.direction_review) parts.push(directionNote(item));
@@ -1807,7 +1817,7 @@ function renderInspector(id) {
     parts.push(`<p class="study-verification"><strong>Source T1</strong> Reference identity only. This tier establishes neither support for the claim nor human applicability.</p>`);
   }
   if (v.evidence_level === "review") {
-    parts.push(`<div class="banner banner-info"><strong>Review-sourced:</strong> Current supporting citations are review articles rather than primary experimental datasets.</div>`);
+    parts.push(`<div class="banner banner-info"><strong>Evidence role for the record</strong> · Supporting citations are used for background or review. The same paper may report experiments for a different claim.</div>`);
   }
 
   const linkedCloud = !isEdge ? (ATLAS.node_value_clouds || {})[item.id] : null;
@@ -1821,7 +1831,11 @@ function renderInspector(id) {
 
   const signal = isEdge ? signalAt(item, { kind: item.connection_tier == null ? "association" :
     item.relation === "structurally_connected_to" ? "structural" : "directed" }, 2, false) : {};
+  const tag = item.attribute_support?.find(a => a.id === id && a.transmitter);
+  if (tag) parts.push(`<p><strong>Selected claim ${esc(focusTier)} · ${esc(transmitterLabel(tag))}</strong>
+    · ${sourceMeaning(focusTier)}</p>`);
   parts.push(`<div style="display:flex;flex-wrap:wrap;gap:0.4rem;margin-bottom:0.85rem;">
+    ${tag ? "<strong>Whole pair</strong>" : ""}
     ${sourceStatus(item)} ${tierPill(v.tier)} ${connectionGrade(item)} ${evLevelPill(v.evidence_level)}
     ${item.species ? `<span class="pill pill-neutral">${esc(Array.isArray(item.species) ? item.species.map((s) => SPECIES_LABEL[s] || s).join(", ") : (SPECIES_LABEL[item.species] || item.species))}</span>` : ""}
     ${isEdge ? signPill(signal.sign, item.relation === "structurally_connected_to") : ""}
@@ -1829,7 +1843,7 @@ function renderInspector(id) {
     <span class="pill pill-neutral mono">${esc(item.id)}</span>
   </div>`);
 
-  if (focusTier && focusTier !== "T1") {
+  if (!tag && focusTier && focusTier !== "T1") {
     parts.push(`<p class="card-sub">${focusAssertion ? "Selected claim" : "Source"} ${esc(focusTier)} · ${sourceMeaning(focusTier)}</p>`);
   }
   if (focusAssertion) parts.push(ledgerCitations(focusAssertion, ledgerQuery(STATE), true));
@@ -2091,6 +2105,9 @@ function renderWiring() {
 
   const lensDerived = species === "human-derived";
   const displayed = links.flatMap(l => l.reverse ? [l, l.reverse] : [l]);
+  // Partial candidates can also be purple with two dots.
+  document.getElementById("wiring-structure-key").hidden = isMatrix || colorBy !== "sign" || !displayed.length ||
+    !displayed.every(l => l.undirected && l.status === "supported" && tierNum(l.tier) >= 2);
   const signs = new Set(displayed.filter(l => !l.undirected).map(l => l.sign));
   const byEvidence = lensDerived && colorBy === "derivation";
   const palette = byEvidence
@@ -3014,16 +3031,32 @@ function renderSystems() {
   grid.dataset.system = chosen;
   const list = chosen === "all" ? ATLAS.systems : ATLAS.systems.filter((s) => s.id === chosen);
 
-  function edgeChip(eid, side) {
+  function edgeChip(eid, system, pathway = false) {
     const e = EDGES_BY_ID.get(eid);
     if (!e) return "";
-    const otherId = side === "source" ? e.source : e.target;
-    const other = NODES_BY_ID.get(otherId);
+    const name = id => cleanLabel(NODES_BY_ID.get(id)?.label || id);
+    const species = speciesName(e.species);
+    if (pathway) {
+      // A sign and its tier belong together on the same transmitter assertion.
+      const tags = (e.attribute_support || []).filter(a => a.transmitter === system && a.tier >= 2);
+      const pair = `${name(e.source)} ${edgeGlyph(e)} ${name(e.target)}`;
+      const kind = { functionally_connects_to: "Functional connection", projects_to: "Projection",
+        synapses_onto: "Synapse" }[e.relation] || cleanLabel(e.relation);
+      return tags.map(tag => `<button type="button" class="entity-chip" data-inspect="${esc(tag.id)}">
+        ${esc(pair)} <small>${esc(species)} · ${esc(kind)} · ${esc(transmitterLabel(tag))} · claim T${esc(tag.tier)} · pair connection T${esc(e.connection_tier)}</small>
+      </button>`).join("");
+    }
+    // A grouped system can name neither endpoint (e.g. two orexin peptides).
+    const endpoints = e.source === system ? name(e.target) : e.target === system ? name(e.source)
+      : `${name(e.source)} · ${name(e.target)}`;
     const relation = { synthesized_in: "synthesis", secreted_by: "secretion" }[e.relation];
-    const label = cleanLabel(other?.label || otherId) + (relation ? ` · ${relation}` : "");
-    const signTag = e.sign ? ` · ${SIGN_GLYPH[e.sign] || e.sign[0].toUpperCase()}` : "";
+    const scope = relationScopeText(e);
+    const label = endpoints + (relation && !scope ? ` · ${relation}` : "");
     const contested = e.status === "contested";
-    return `<button type="button" class="entity-chip ${contested ? "is-contested" : ""}" data-inspect="${esc(eid)}" title="${esc(e.relation)} (report ${esc(e.status)}, relation ${esc(e.projection_status)}, ${esc(e.verification?.tier)})">${esc(label)}${esc(signTag)}${contested ? " ⚠" : ""} <small>${esc(speciesName(e.species))} · source T${tierNum(e.verification?.tier)}${e.connection_tier != null ? ` · connection T${e.connection_tier}` : ""}</small></button>`;
+    return `<button type="button" class="entity-chip ${contested ? "is-contested" : ""}" data-inspect="${esc(eid)}"
+      title="${esc(e.relation)} (report ${esc(e.status)}, relation ${esc(e.projection_status)}, ${esc(e.verification?.tier)})">
+      ${esc(label)}${contested ? " ⚠" : ""} <small>${esc(species)} · source T${tierNum(e.verification?.tier)}</small>
+      ${e.association_tier != null ? `<small class="relation-summary">${esc(scope || cleanLabel(e.projection_status))} · association T${e.association_tier}</small>` : ""}</button>`;
   }
 
   grid.innerHTML = list
@@ -3033,10 +3066,10 @@ function renderSystems() {
         <div style="display:flex;gap:0.3rem;flex-wrap:wrap;">${statusPill(s.status)} ${tierPill(s.tier)} ${evLevelPill(s.evidence_level)}</div>
       </div>
       ${chosen === "all" ? experimentLinks(s.id) + systemAnatomy(s.id) : ""}
-      ${s.precursor_edges.length ? `<div class="sys-section"><div class="sys-section-title">Precursors</div><div class="chip-list">${s.precursor_edges.map((id) => edgeChip(id, "source")).join("")}</div></div>` : ""}
-      ${s.synthesis_edges.length ? `<div class="sys-section"><div class="sys-section-title">Synthesis &amp; Release Sites</div><div class="chip-list">${s.synthesis_edges.map((id) => edgeChip(id, EDGES_BY_ID.get(id)?.source === s.id ? "target" : "source")).join("")}</div></div>` : ""}
-      ${s.receptor_edges.length ? `<div class="sys-section"><div class="sys-section-title">Receptors &amp; Targets</div><div class="chip-list">${s.receptor_edges.map((id) => edgeChip(id, EDGES_BY_ID.get(id)?.source === s.id ? "target" : "source")).join("")}</div></div>` : ""}
-      ${s.projection_edges.length ? `<div class="sys-section"><div class="sys-section-title">Tagged Pathways</div><div class="chip-list">${s.projection_edges.map((id) => edgeChip(id, "target")).join("")}</div></div>` : ""}
+      ${s.precursor_edges.length ? `<div class="sys-section"><div class="sys-section-title">Precursors</div><div class="chip-list">${s.precursor_edges.map(id => edgeChip(id, s.id)).join("")}</div></div>` : ""}
+      ${s.synthesis_edges.length ? `<div class="sys-section"><div class="sys-section-title">Synthesis &amp; Release Sites</div><div class="chip-list">${s.synthesis_edges.map(id => edgeChip(id, s.id)).join("")}</div></div>` : ""}
+      ${s.receptor_edges.length ? `<div class="sys-section"><div class="sys-section-title">Receptors &amp; Targets</div><div class="chip-list">${s.receptor_edges.map(id => edgeChip(id, s.id)).join("")}</div></div>` : ""}
+      ${s.projection_edges.length ? `<div class="sys-section"><div class="sys-section-title">Tagged Pathways</div><div class="chip-list">${s.projection_edges.map(id => edgeChip(id, s.id, true)).join("")}</div></div>` : ""}
     </article>`)
     .join("");
   bindInspectButtons(grid);
@@ -3700,7 +3733,8 @@ function runBrowserTrace() {
     any: "Choose T0 or T1 to include proposals. A structural step leaves direction open.",
     directed: "Each step requires a supported direction at T2 or higher. Human inferences also require equivalent mappings at both ends.",
     structural: "Each step requires a supported undirected observation at T2 or higher. Start and end specify the search order.",
-  }[mode] + (derived ? " The applicability filter covers the pair across all studies, even when only structure qualifies for this step." : "");
+  }[mode] + (derived ? " The applicability filter covers the pair across all studies, even when only structure qualifies for this step."
+    : species === "NCBITaxon:9606" ? " The human tag can refer to a molecule expressed in another species’ cells." : "");
   const out = document.getElementById("tracer-results");
   const { phase, found } = tracePaths(routeSteps(ATLAS, view), view);
   const notice = phase === "limited" ? "Search limit reached. Some routes remain unexplored."
@@ -3737,7 +3771,11 @@ function runBrowserTrace() {
     const route = mode === "directed" && tracePaths(routeSteps(ATLAS, { ...view, mode: "structural" }),
       view, { results: 1 }).found[0];
     const direct = route && route.hops.length === 1 && route.hops[0];
-    const reason = route
+    // Explain a filtered direct association without counting it or broadening the requested species.
+    const held = mode === "any" && !derived ? ATLAS.edges.filter(e => e.source === source && e.target === target &&
+      (species === "all" || species === e.species) && relationScopeText(e)) : [];
+    const reason = held.length ? held.map(e => `<p class="relation-hold"><strong>Relation held · ${esc(cleanLabel(e.relation))}</strong><br>
+        ${esc(relationScopeText(e, true))}</p><button type="button" class="entity-chip" data-inspect="${esc(e.id)}">Inspect ${esc(speciesName(e.species))} record · source ${esc(e.verification.tier)} · association T${e.association_tier}</button>`).join("") : route
       ? `${direct ? `<p>A structural link at T${direct.tier} connects these endpoints. It cannot establish which way a signal travels.</p>
          <button type="button" class="entity-chip" data-inspect="${esc(direct.id)}">Inspect structural evidence</button>`
          : `<p>A chain of ${route.hops.length} structural links connects these endpoints under the same filters. The links cannot establish direction or a continuous relay.</p>`}
@@ -3792,12 +3830,12 @@ function runBrowserTrace() {
       const h = p.hops[i];
       if (!h) return nodeBtn;
       const sign = h.kind === "structural" ? "structure only" : h.sign || "sign unknown";
-      const detail = directionLabel(h.human_direction) || (!derived ? cleanLabel(h.row.relation)
+      const detail = relationScopeText(h.row) || directionLabel(h.human_direction) || (!derived ? cleanLabel(h.row.relation)
         : h.kind === "structural" && h.tier >= 2 ? "Human structure only" : application(h.row).label);
       const note = reviewNote(h.row.assertions);
       return `${nodeBtn} <button type="button" class="hop-pill" data-inspect="${esc(h.id)}" data-link-kind="${h.kind}">
         ${glyph(h.kind)} ${routeLabel(h)} T${h.tier}
-        <small>${esc(detail)} · Best source ${esc(h.sourceTier)}</small>
+        <small>${esc(detail)} · ${h.kind === "association" ? "Record source" : "Best source"} ${esc(h.sourceTier)}</small>
         ${note ? `<small>${esc(note)}</small>` : ""}
         ${h.passages.map(sites => `<small>via ${sites.map(n => esc(NODES_BY_ID.get(n).label)).join(" · ")}</small>`).join("")}
         ${h.methods.length ? `<small>${h.tier < 2 || h.kind === "association" ? "On record · " : "Citation labels · "}${esc(h.methods.map(cleanLabel).join(" · "))}</small>` : ""}
@@ -4067,12 +4105,14 @@ async function boot() {
   }
   async function copyLink(ev) {
     const button = ev.currentTarget.id;
+    const hash = button === "claim-copy-link" ? ledgerClaimLink(MODEL, STATE) : linkFor(MODEL, STATE);
+    if (!hash) return;
     const token = Symbol("copy");
     dispatch({ type: "copy", token, button });
     try {
       const url = new URL(location.href);
       url.search = "";
-      url.hash = linkFor(MODEL, STATE);
+      url.hash = hash;
       await navigator.clipboard.writeText(url.href);
       dispatch({ type: "copied", token });
     } catch (_) {
@@ -4081,6 +4121,7 @@ async function boot() {
     setTimeout(() => dispatch({ type: "expireCopy", token }), 1800);
   }
   for (const button of document.querySelectorAll('button[id$="-copy-link"]')) {
+    button.dataset.label = button.textContent;
     button.setAttribute("aria-live", "polite");
     button.addEventListener("click", copyLink);
   }

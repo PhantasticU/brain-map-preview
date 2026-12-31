@@ -1,6 +1,6 @@
 # brain-map preview
 
-Welcome to the private preview of **brain-map**, an AI-assisted atlas of brain circuits and the evidence behind them. This is a frozen copy of edition `559a89d`. Five minutes and a sentence or two are enough to help.
+Welcome to the private preview of **brain-map**, an AI-assisted atlas of brain circuits and the evidence behind them. This is a frozen copy of edition `d00ab30`. Five minutes and a sentence or two are enough to help.
 
 **Assigned an independent source reading?** Check with the person who invited you before opening the preview. The atlas contains earlier interpretations.
 
@@ -8,7 +8,7 @@ Welcome to the private preview of **brain-map**, an AI-assisted atlas of brain c
 
 ## Open the atlas locally
 
-From a terminal with GitHub access and Python 3, run the three commands below. If you already have a clone, run just the last line from its root.
+After accepting your invitation, open a terminal with Git, GitHub access and Python 3. Run these commands in a folder that has no previous copy of the preview.
 
 ```sh
 git clone https://github.com/PhantasticU/brain-map-preview.git
@@ -16,7 +16,11 @@ cd brain-map-preview
 python3 -m http.server 8000 --bind 127.0.0.1 --directory site
 ```
 
-Leave that terminal open and visit [the welcome page](http://127.0.0.1:8000/welcome/). Use a trusted computer. Keep the preview within the invited group. Don’t publish it, forward the port or share the clone. When finished, close the tabs and press **Ctrl+C** in the terminal.
+Leave that terminal open and visit [the welcome page](http://127.0.0.1:8000/welcome/). Check that **Atlas revision** in the footer matches the invited edition (`d00ab30`) before exploring.
+
+**Returning with a local copy?** Run just the last line from its root and check the same footer against your invitation. If it differs, press **Ctrl+C** and clone into a fresh folder using the steps above. Keep earlier notes with their original edition.
+
+Use a trusted computer. Keep the preview within the invited group. Don’t publish it, forward the port or share the clone. If an agent’s GitHub integration cannot see the repository, point it at your local clone. Keep your sign-in details private. When finished, close the tabs and press **Ctrl+C** in the terminal.
 
 ## Start on your own
 
@@ -24,7 +28,7 @@ Choose **Open the atlas** and explore whatever catches your eye. What would you 
 
 ## After everyone has replied
 
-The [team guide](http://127.0.0.1:8000/team/) and the optional example on the welcome page are good next stops. Agents can use [AGENTS.md](AGENTS.md) to inspect the data. Keep the study’s findings separate from what they tell us about humans. Preview feedback and AI readings carry no formal human review credit.
+The [team guide](http://127.0.0.1:8000/team/) and the optional example on the welcome page are good next stops. Agents can now use the [worked example](EXPLORING.md) to inspect the data. Keep the study’s findings separate from what they tell us about humans. Preview feedback and AI readings carry no formal human review credit.
 
 If you’d like to contribute, pick **one** thing to change or keep and explain why. See [CONTRIBUTING.md](CONTRIBUTING.md) for the team workflow. You can reply privately or use this repository’s Issues for a shared proposal. Everyone with repository access can see the issue and the account that posts it. Use only non-sensitive search terms. Keep sensitive concerns and credit preferences in private replies. **Suggest a change** prepares a draft on your device and sends nothing.
 

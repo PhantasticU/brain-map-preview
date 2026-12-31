@@ -228,6 +228,9 @@ function recordedConnection(edge, minimum, primary, mode) {
   const grade = connection ? edge.connection_tier : edge.association_tier;
   const valid = t => Number.isInteger(t) && t >= 0 && t <= 4;
   if (!valid(grade) || (primary && !valid(edge.primary_tier))) return null;
+  // A cached grade cannot override a hold, even on a low-tier route.
+  if (edge.relation_scope && (edge.relation_scope.decision !== "held" || connection ||
+      grade >= 2 || edge.primary_tier !== 0 || edge.projection_status === "supported")) return null;
   const tier = primary ? Math.min(grade, edge.primary_tier) : grade;
   if (!(tier >= minimum) || (primary && !tier)) return null;
   const eligible = (edge.projection_status ?? edge.status) === "supported" && tier >= 2;

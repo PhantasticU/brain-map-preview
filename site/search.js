@@ -1,6 +1,6 @@
 // One catalogue for direct navigation and inspection. Index once per bundle so a
 // keystroke never walks study metadata or re-reads the source titles.
-import { cleanLabel, esc, reviewNote, speciesName, MYELIN_MARKERS } from "./labels.js";
+import { cleanLabel, esc, reviewNote, speciesName, MYELIN_MARKERS, relationScopeText } from "./labels.js";
 import { directionLabel, edgeGlyph, humanDirection } from "./matrix.js";
 import { browseGroups as groups, tracePreset } from "./state.js";
 
@@ -81,11 +81,11 @@ export function catalogue({ atlas, assertions }, assayScope) {
     } else if (direction?.state === "admitted") {
       directionLimits.set(direction.observations[0].claim, directionLabel(direction));
     }
-    const scope = e.result === "absent" ? "Reported absent" : e.result === "ambiguous" ? "Ambiguous result" :
+    const scope = relationScopeText(e) || (e.result === "absent" ? "Reported absent" : e.result === "ambiguous" ? "Ambiguous result" :
       e.direction_review ? "Inferred from anatomy" :
       direction === null ? "Direction held" : direction?.state === "admitted" ? directionLabel(direction) :
       e.endpoint_review ? (e.endpoint_review.decision === "study_only" ? "Study only" : "Endpoint held") :
-      `Relation ${e.projection_status}`;
+      `Relation ${e.projection_status}`);
     add(`${cleanLabel(e.source)} ${edgeGlyph(e)} ${cleanLabel(e.target)}`,
       `${cleanLabel(e.relation)} · ${speciesName(e.species)} · ${scope} · report ${e.status} · source ${e.verification.tier}${e.connection_tier != null ? ` · connection T${e.connection_tier}` : ` · association T${e.association_tier}`}${caution(e.assertions)}`,
       [e.relation, nodes.get(e.source)?.label, nodes.get(e.target)?.label, e.endpoint_review?.observed, e.endpoint_review?.decision], { id: e.id, kind: "edge" });
