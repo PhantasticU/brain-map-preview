@@ -1,0 +1,19 @@
+version = 1
+
+[[annotations]]
+path = ["CITATION.cff", "site/app.js", "site/history.js", "site/ibl.js", "site/index.html", "site/labels.js", "site/light.js", "site/links.js", "site/matrix.js", "site/olfaction.js", "site/pain.js", "site/papers.js", "site/plate.js", "site/pupil.js", "site/robustness.js", "site/search.js", "site/state.js", "site/studies.js", "site/styles.css", "site/support.js", "site/theme-init.js", "site/thirst.js"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 The brain-map contributors"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["bundle/README.md", "bundle/adjudications.json", "bundle/assays.json", "bundle/context.jsonld", "bundle/derived_human_pathways.json", "bundle/discovery.json", "bundle/edges.json", "bundle/evidence.json", "bundle/guides.json", "bundle/homology.json", "bundle/manifest.json", "bundle/nodes.json", "bundle/references.json", "bundle/relay_reviews.json", "bundle/research_questions.json", "bundle/sensitivity.json", "bundle/value_clouds.json", "bundle/values.json", "site/data/atlas.json"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 The brain-map contributors and the source authors credited in the bundle"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+[[annotations]]
+path = ["NOTICE", "site/NOTICE"]
+precedence = "override"
+SPDX-FileCopyrightText = ["2018 International Brain Laboratory", "2022 International Brain Laboratory", "2023 Rotem Botvinik-Nezer"]
+SPDX-License-Identifier = "MIT"

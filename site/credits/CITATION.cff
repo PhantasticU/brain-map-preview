@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+title: "brain-map: Evidence Atlas of Brain Circuits, Measurements and Research Questions"
+message: >-
+  Please cite this software using the metadata below. The code uses Apache-2.0.
+  Public atlas data use CC-BY-4.0. The NOTICE files retain third-party MIT notices.
+  See REUSE.toml for file-specific terms.
+type: software
+version: "0.12.0.dev0"
+license: Apache-2.0
+authors:
+  - name: "brain-map Contributors"
+abstract: >-
+  A species-explicit knowledge graph of neuroanatomy, connectivity, experimental comparisons
+  and biological measurements with an interactive atlas and read-only MCP server.
+  Claim-level source verification, advisory scientific reviews and human applicability
+  are recorded separately. The project includes reproducible analyses and evidence dependencies.
+keywords:
+  - neuroanatomy
+  - connectomics
+  - knowledge-graph
+  - meta-analysis
+  - comparative-neuroscience
+  - mcp-server
+  - open-science

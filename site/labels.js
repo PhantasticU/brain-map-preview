@@ -1,0 +1,82 @@
+// Shared text formatting for atlas views and the offline search catalogue.
+export const SPECIES_LABEL = {
+  "NCBITaxon:9606": "Human",
+  "NCBITaxon:9544": "Rhesus macaque",
+  "NCBITaxon:9541": "Cynomolgus macaque",
+  "NCBITaxon:9539": "Macaque (genus)",
+  "NCBITaxon:9520": "Squirrel monkey (genus)",
+  "NCBITaxon:9483": "Common marmoset",
+  "NCBITaxon:9515": "Tufted capuchin",
+  "NCBITaxon:9940": "Sheep",
+  "NCBITaxon:8355": "African clawed frog",
+  "NCBITaxon:33090": "Green plants",
+  "NCBITaxon:2": "Bacteria",
+  "NCBITaxon:8782": "Birds",
+  "NCBITaxon:9685": "Cat",
+  "NCBITaxon:10090": "Mouse",
+  "NCBITaxon:10116": "Rat",
+  "NCBITaxon:9989": "Rodent (order)",
+  "NCBITaxon:40674": "Mammalia (general)",
+};
+
+export function speciesName(id) {
+  return Array.isArray(id) ? id.map(speciesName).join(", ") : SPECIES_LABEL[id] || id || "Unspecified";
+}
+
+export function esc(str) {
+  return String(str ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+export function cleanLabel(str) {
+  if (str === "structural_mri") return "Structural MRI";
+  if (str === "diffusion_mri") return "Diffusion MRI";
+  if (str === "phase_suppression") return "Suppression and clock shift";
+  if (!str) return "";
+  let s = String(str).replaceAll("_", " ").trim();
+  if (s && s[0] === s[0].toLowerCase()) s = s[0].toUpperCase() + s.slice(1);
+  return s
+    .replace(/\bpurkinje\b/gi, "Purkinje")
+    .replace(/\bmeynert\b/gi, "Meynert")
+    .replace(/\bbroca\b/gi, "Broca")
+    .replace(/\bgaba\b/gi, "GABA")
+    .replace(/\bca1\b/gi, "CA1")
+    .replace(/\bca2\b/gi, "CA2")
+    .replace(/\bca3\b/gi, "CA3")
+    .replace(/\bdg\b/gi, "DG")
+    .replace(/\btmn\b/gi, "TMN")
+    .replace(/\bsnc\b/gi, "SNc")
+    .replace(/\bsnpc\b/gi, "SNpc")
+    .replace(/\bvta\b/gi, "VTA")
+    .replace(/\bioc\b/gi, "IOC")
+    .replace(/\bdcn\b/gi, "DCN")
+    .replace(/\bscp\b/gi, "SCP")
+    .replace(/\bdrn\b/gi, "DRN")
+    .replace(/\bppn\b/gi, "PPN")
+    .replace(/\bldt\b/gi, "LDT")
+    .replace(/\bnbm\b/gi, "NBM")
+    .replace(/\blha\b/gi, "LHA");
+}
+
+export const MYELIN_MARKERS = {
+  r1: "R1 relaxometry", mcdespot: "mcDESPOT water fraction", bmc_mcdespot: "BMC-mcDESPOT water fraction",
+  multi_echo_t2: "Multi-echo T2 water fraction", t1w_t2w: "T1w/T2w signal ratio",
+  isolated_volume: "Isolated myelin volume", stain_comparison: "Stain intensity and MRI maps"
+};
+
+// A caution belongs to a citation, even when the enclosing claim is supported.
+export function citationCautions(c) {
+  const warnings = [];
+  if (c.readers?.some(r => r.support_withheld)) warnings.push("Credit limited");
+  if (c.reassessment_requested) warnings.push("Formal reassessment requested");
+  return warnings;
+}
+
+export function reviewNote(assertions = []) {
+  const warnings = assertions.flatMap(a => (a.citations || []).flatMap(citationCautions));
+  return warnings.length ? "Citation review · " + [...new Set(warnings)].join(" · ") : "";
+}

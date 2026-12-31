@@ -1,0 +1,990 @@
+<!doctype html>
+<html lang="en" data-atlas-state="loading">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <title>brain-map — Neuroanatomy &amp; Evidence Atlas</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Ccircle cx='14' cy='14' r='13' fill='%23145388'/%3E%3Cpath d='M7 16 C9 9 13 8 15 13 C17 18 20 17 21 11' fill='none' stroke='%23fcfbf7' stroke-width='2.2' stroke-linecap='round'/%3E%3Ccircle cx='7' cy='16' r='2.3' fill='%23fcfbf7'/%3E%3Ccircle cx='15' cy='13' r='2.3' fill='%23fcfbf7'/%3E%3Ccircle cx='21' cy='11' r='2.3' fill='%23fcfbf7'/%3E%3C/svg%3E">
+  <meta name="color-scheme" content="light dark">
+  <script src="theme-init.js"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 40 40" width="37" height="37" fill="none" aria-hidden="true">
+          <g stroke-width="2.3" stroke-linecap="round">
+            <path d="M5 26V15Q5 10 10 10H30Q35 10 35 15V26" stroke="currentColor"/>
+            <path d="M5 26Q5 31 10 31H14Q20 31 20 24V6" stroke="var(--ok)"/>
+            <path d="M11 21H29Q35 21 35 27V31" stroke="var(--warn)"/>
+          </g>
+          <g fill="var(--surface)" stroke-width="2.5">
+            <circle cx="5" cy="26" r="3.6" stroke="currentColor"/>
+            <circle cx="20" cy="10" r="3.6" stroke="var(--ok)"/>
+            <circle cx="35" cy="26" r="3.6" stroke="var(--warn)"/>
+          </g>
+        </svg>
+        <div><h1>brain-map</h1><span id="distribution-badge" hidden>Local research only</span></div>
+        <span class="subtitle">Evidence atlas</span>
+      </div>
+
+      <div class="header-actions">
+        <div class="global-search-wrap">
+          <label class="sr-only" for="global-search">Search or browse the atlas</label>
+          <svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6"/></svg>
+          <input id="global-search" type="search" role="combobox" aria-haspopup="dialog" aria-expanded="false" aria-autocomplete="list" aria-controls="global-search-results" placeholder="Search atlas" autocomplete="off" aria-keyshortcuts="/">
+          <kbd aria-hidden="true">/</kbd>
+          <span class="sr-only" id="search-status" role="status"></span>
+          <div id="global-search-results" class="search-dropdown" role="dialog" aria-label="Search results" hidden></div>
+        </div>
+        <span id="release-pill" class="release" title="Release bundle metadata">Loading…</span>
+        <button id="theme-toggle" type="button" class="icon-btn" aria-label="Dark theme" title="Toggle light/dark theme">
+          <span class="theme-icon-dark" aria-hidden="true"><svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14A9 9 0 0 1 10 3a9.1 9.1 0 1 0 10 11Z"/></svg></span>
+          <span class="theme-icon-light" aria-hidden="true"><svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M3 12H1m20 0h2M12 3V1m0 20v2M5.6 5.6 4 4m14.4 14.4L20 20M5.6 18.4 4 20M18.4 5.6 20 4"/></svg></span>
+          <span class="sr-only theme-label-to-dark">Switch to dark theme</span>
+          <span class="sr-only theme-label-to-light">Switch to light theme</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="tabs-bar">
+      <button class="tab-scroll" type="button" aria-label="Previous views" hidden><svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+      <div class="tablist scroller" id="main-tablist" focusgroup="tablist nomemory" role="tablist" aria-label="Atlas views">
+        <button type="button" role="tab" id="tab-wiring" aria-selected="true" aria-controls="panel-wiring" tabindex="0" focusgroupstart data-panel="panel-wiring"><svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="3"/><circle cx="5" cy="18" r="3"/><circle cx="19" cy="18" r="3"/><path d="M10 7 6 15M14 7l4 8M8 18h8"/></svg>Circuits</button>
+        <button type="button" role="tab" id="tab-systems" aria-selected="false" aria-controls="panel-systems" tabindex="-1" data-panel="panel-systems"><svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>Systems &amp; studies</button>
+        <button type="button" role="tab" id="tab-clouds" aria-selected="false" aria-controls="panel-clouds" tabindex="-1" data-panel="panel-clouds"><svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20h20M2 17C9 17 7 4 12 4s3 13 10 13"/></svg>Value clouds</button>
+        <button type="button" role="tab" id="tab-tracer" aria-selected="false" aria-controls="panel-tracer" tabindex="-1" data-panel="panel-tracer"><svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="2.5"/><path d="M8 6h9a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h14m-3-3 3 3-3 3"/></svg>Pathway tracer</button>
+        <button type="button" role="tab" id="tab-ledger" aria-selected="false" aria-controls="panel-ledger" tabindex="-1" data-panel="panel-ledger"><svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 3v18M12 8h5m-5 4h5m-5 4h3"/></svg>Evidence ledger</button>
+        <button type="button" role="tab" id="tab-research" aria-selected="false" aria-controls="panel-research" tabindex="-1" data-panel="panel-research"><svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v13H10l-5 4v-4H3zM10 9a2 2 0 1 1 3 1.7q-1 .5-1 1.3m0 2h0"/></svg>Research questions</button>
+        <button type="button" role="tab" id="tab-telemetry" aria-selected="false" aria-controls="panel-telemetry" tabindex="-1" data-panel="panel-telemetry"><svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18M8 16v-5m5 5V5m5 11V8"/></svg>Coverage</button>
+      </div>
+      <button class="tab-scroll" type="button" aria-label="More views" hidden><svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+    </div>
+  </header>
+
+  <main id="main-content" tabindex="-1" class="main-shell">
+    <div id="history-warning" class="banner banner-warn" role="status" hidden>The browser could not update the address. Use Copy link to share the current view.</div>
+    <div id="load-banner" class="banner banner-info" role="status">Loading the atlas…</div>
+
+    <!-- PANEL 1: CIRCUIT PLATES & ADJACENCY MATRIX -->
+    <section id="panel-wiring" role="tabpanel" aria-labelledby="tab-wiring">
+      <div class="panel-inner">
+        <div class="panel-head plate-head">
+          <div>
+            <span id="plate-index" class="plate-index"></span>
+            <h2 id="plate-title">Circuit atlas</h2>
+            <p id="plate-subtitle" class="plate-subtitle"></p>
+          </div>
+          <div class="plate-tools">
+            <button type="button" id="wiring-copy-link" class="btn btn-subtle" title="Copy deep link to current plate and filters">Copy link</button>
+            <button type="button" id="wiring-export-svg" class="btn btn-subtle" title="Download standalone SVG plate with resolved colours and reuse information"><svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Export SVG</button>
+          </div>
+        </div>
+        <div class="plate-workspace">
+          <aside class="plate-sidebar" aria-label="Circuit settings">
+            <label class="ctrl-group">
+              <span>Circuit plate</span>
+              <select id="wiring-circuit">
+                <option value="hippocampus" selected>I · Hippocampus</option>
+                <option value="basal_ganglia">II · Basal ganglia</option>
+                <option value="cerebellum">III · Cerebellum</option>
+                <option value="prefrontal_limbic">IV · Prefrontal &amp; limbic</option>
+                <option value="neuromodulatory_hub">V · Neuromodulation</option>
+                <option value="amygdala">VI · Amygdala</option>
+                <option value="all">VII · All circuits</option>
+                <option value="vision">VIII · Retina to V1</option>
+              </select>
+            </label>
+            <details id="plate-filters" open>
+              <summary><svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h6m4 0h8M3 12h11m4 0h3M3 18h2m4 0h12M9 4v4m9 2v4M5 16v4"/></svg>Filters<span id="filter-count"></span></summary>
+              <div class="filter-body">
+                <label class="ctrl-group">
+                  <span>Species lens</span>
+                  <select id="wiring-species">
+                    <option value="human-derived">Human + animal inferences</option>
+                    <option value="all">All recorded species</option>
+                    <option value="NCBITaxon:9606">Human studies only</option>
+                    <option value="NCBITaxon:9541">Cynomolgus macaque</option>
+                    <option value="NCBITaxon:9544">Rhesus macaque</option>
+                    <option value="NCBITaxon:10116">Rat</option>
+                    <option value="NCBITaxon:10090">Mouse</option>
+                    <option value="NCBITaxon:9539">Macaque (genus)</option>
+                    <option value="NCBITaxon:9515">Tufted capuchin</option>
+                    <option value="NCBITaxon:9520">Squirrel monkey (genus)</option>
+                    <option value="NCBITaxon:9989">Rodent (order)</option>
+                    <option value="NCBITaxon:40674">Mammalia (general)</option>
+                  </select>
+                </label>
+                <label class="ctrl-group">
+                  <span>Color by</span>
+                  <select id="wiring-color-by">
+                    <option value="sign" selected>Signal effect (+ / − / ~)</option>
+                    <option value="derivation">Human applicability</option>
+                  </select>
+                </label>
+                <label class="ctrl-group">
+                  <span>Minimum connection tier</span>
+                  <select id="wiring-tier">
+                    <option value="0">T0+ · All records</option>
+                    <option value="1">T1+ · Include candidates</option>
+                    <option value="2" selected>T2+ · Eligible studies</option>
+                    <option value="3">T3+ · Two readers</option>
+                    <option value="4">T4 · Cross-provider or expert</option>
+                  </select>
+                </label>
+                <label class="ctrl-group">
+                  <span>Human applicability by step</span>
+                  <select id="wiring-scope">
+                    <option value="all">All levels</option>
+                    <option value="mapped">Direct or equivalent</option>
+                    <option value="limited">Limited mappings</option>
+                    <option value="unbridged">No mapping</option>
+                  </select>
+                </label>
+                <label class="ctrl-check">
+                  <input id="wiring-primary-only" type="checkbox">
+                  <span>Primary data only</span>
+                </label>
+                <label class="ctrl-check">
+                  <input id="wiring-supported-only" type="checkbox" checked>
+                  <span id="wiring-hide-label">Hide candidates</span>
+                </label>
+                <button id="wiring-reset-filters" class="btn btn-subtle" type="button">Reset filters</button>
+              </div>
+            </details>
+            <div id="wiring-caveat" class="evidence-key" aria-live="polite"></div>
+            <details id="plate-tiers">
+              <summary>What do T0–T4 mean?</summary>
+              <p>Source tiers describe checks on a claim. A connection can score lower if the checked claim covers only part of it.</p>
+              <dl></dl>
+              <p>A mapping has its own source tier. It grades the proposed match between species. Even a T4 study can leave human direction open.</p>
+            </details>
+          </aside>
+          <div class="plate-stage">
+            <div id="wiring-passage" class="questions" hidden></div>
+            <div class="canvas-frame">
+              <div class="plate-bar">
+                <div class="segmented" role="group" aria-label="Plate display mode">
+                  <button type="button" id="wiring-mode-schematic" class="seg-btn" aria-pressed="true">Schematic</button>
+                  <button type="button" id="wiring-mode-matrix" class="seg-btn" aria-pressed="false">Matrix</button>
+                </div>
+                <span id="wiring-kpis" class="plate-counts" title="Regions and pathways matching the current filters"></span>
+                <label class="region-select">
+                  <span class="sr-only">Find a region on this plate</span>
+                  <select id="wiring-region"></select>
+                </label>
+                <button type="button" id="wiring-reset-selection" class="icon-btn" aria-label="Clear selection" title="Clear selection" hidden><svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+                <div class="segmented zoom-controls" role="group" aria-label="Plate zoom controls">
+                  <button type="button" id="wiring-zoom-out" class="seg-btn" aria-label="Zoom out" title="Zoom out">&minus;</button>
+                  <button type="button" id="wiring-zoom-reset" class="seg-btn num" title="Reset zoom to 100%">100%</button>
+                  <button type="button" id="wiring-zoom-in" class="seg-btn" aria-label="Zoom in" title="Zoom in">+</button>
+                </div>
+              </div>
+              <nav id="connected-plates" class="connected-plates" aria-label="Other plates with this region" hidden></nav>
+              <div id="plate-overview" hidden></div>
+              <div id="wiring-svg-wrap" role="region" aria-label="Circuit diagram" class="svg-viewport"></div>
+              <span id="matrix-status" class="sr-only" role="status"></span>
+              <div id="wiring-matrix-wrap" class="matrix-viewport" hidden></div>
+
+              <div id="wiring-marginalia" class="plate-marginalia">
+                <span class="marginalia-hint">Focus a region to see its neighbors. Select a connection to compare source verification with human applicability.</span>
+              </div>
+              <div class="legend-strip" id="wiring-legend"></div>
+            </div>
+          </div>
+        </div>
+        <details class="method-drawer">
+          <summary>How to read the evidence</summary>
+          <p>Line weight shows the tier for the displayed connection. A source may score higher if the evidence supports only part of the claim. Proposed directions are capped at T1. At T4-cross, AI readers from different providers agreed after reading the full text. A high tier can describe an animal study.</p>
+          <p>A structural link (●—●) leaves signal direction and effect open. A matrix entry at both ends of that link represents one observation. The applicability filter uses the displayed step. The inspector also assesses the pair across studies. A pair can have direct human structural evidence and still lack a complete mapping for the animal direction.</p>
+          <p>Solid lines show direct human evidence or an inference with equivalent mappings. Dashes show limited mappings. Dots show missing mappings or candidates. In individual species views, broken lines mark claims with limited support.</p>
+        </details>
+        <details class="method-drawer guided-questions">
+          <summary>Questions to explore</summary>
+          <nav class="questions" aria-label="Explore a question">
+            <a href="#tab=systems&amp;system=light">Follow the light through vision, the pupils and the body clock</a>
+            <a href="#tab=research&amp;question=rq-vision-retina">Can we follow a rod through the same cells?</a>
+            <a href="#tab=tracer&amp;src=ca3_field_of_hippocampus&amp;tgt=ca1_field_of_hippocampus&amp;species=human-derived&amp;hops=1&amp;tier=2&amp;mode=directed">Does the human CA3–CA1 link have a direction?</a>
+            <a href="#tab=research&amp;question=rq-ca1">How far can mouse CA1 findings carry over?</a>
+            <a href="#tab=tracer&amp;src=lateral_hypothalamic_area&amp;tgt=subiculum&amp;hops=4">How might arousal influence memory?</a>
+            <a href="#tab=wiring&amp;circuit=basal_ganglia&amp;node=dorsal_striatum">Where do the motor pathways split?</a>
+            <a href="#tab=clouds&amp;cloud=human.locus_coeruleus.neuron_count">How many neurons are in the locus coeruleus?</a>
+            <a href="#tab=clouds&amp;cloud=human.cerebellum.purkinje_cell_count">Why do cell counts differ?</a>
+            <a href="#tab=systems&amp;system=spatial_navigation">When do head-direction and place cells agree?</a>
+            <a href="#tab=systems&amp;system=motor_learning">Does hitting the target change how the hand adapts?</a>
+            <a href="#tab=systems&amp;system=touch">Where does the little finger appear on a brain map?</a>
+            <a href="#tab=systems&amp;system=decision_making">What guides a choice when the visual cue disappears?</a>
+            <a href="#tab=systems&amp;system=baroreflex">What happens in the first 30 seconds after standing up?</a>
+            <a href="#tab=systems&amp;system=pain">What changes when a placebo relieves pain?</a>
+            <a href="#tab=systems&amp;system=pupillary_light_reflex">Why do both pupils respond to light in one eye?</a>
+            <a href="#tab=systems&amp;system=myelination">When does myelin peak in the corpus callosum?</a>
+            <a href="#tab=systems&amp;system=speech_language">Where can stimulation interrupt speech or naming?</a>
+            <a href="#tab=systems&amp;system=csf_circulation">Does sleep help clear solutes from the brain?</a>
+            <a href="#tab=systems&amp;system=hpa_axis">How does cortisol feed back on ACTH?</a>
+            <a href="#tab=systems&amp;system=dopamine">Does dopamine excite a neuron?</a>
+            <a href="#tab=wiring&amp;circuit=vision&amp;species=NCBITaxon%3A9606&amp;tier=1&amp;hide=0">How does the retina connect to V1?</a>
+            <a href="#tab=wiring&amp;circuit=all&amp;species=NCBITaxon%3A9606">Which connections have human evidence?</a>
+          </nav>
+        </details>
+      </div>
+    </section>
+
+    <!-- PANEL 2: SYSTEMS AND STUDIES -->
+    <section id="panel-systems" role="tabpanel" aria-labelledby="tab-systems" hidden="until-found">
+      <div class="panel-inner">
+        <div class="panel-head">
+          <div>
+            <h2 id="systems-heading">Brain systems and studies</h2>
+            <p class="panel-lead" id="systems-lead">Compare measurements and see which species and methods support each finding.</p>
+          </div>
+          <div class="control-inline">
+            <label class="ctrl-group">
+              <span>System</span>
+              <select id="systems-filter">
+                <option value="all">All systems</option>
+              </select>
+            </label>
+            <button type="button" id="systems-copy-link" class="btn btn-subtle">Copy link</button>
+          </div>
+        </div>
+        <p id="light-entry" class="questions"><a href="#tab=systems&amp;system=light">Follow the light</a> Compare vision, the pupil response and the body clock</p>
+        <div id="light-guide" hidden>
+          <p class="light-key study-verification"></p>
+          <div class="light-picker">
+            <label class="ctrl-group"><span>Explore the evidence</span>
+              <select id="systems-compare"><option value="routes">Three routes from the retina</option></select>
+            </label>
+            <button type="button" class="entity-chip" data-light-compare="routes" hidden>← Three routes</button>
+          </div>
+          <details class="light-origin">
+            <summary>Inside the retina <span class="light-note"></span></summary>
+            <p>The retina supplies all three routes. These examples show local contacts in different samples.
+              No experiment here follows one cell through all three routes.</p>
+            <div class="light-links"></div>
+          </details>
+          <section id="light-comparison" aria-labelledby="light-question" hidden></section>
+          <div class="light-grid">
+            <article class="light-vision" aria-labelledby="light-vision-title">
+              <h3 id="light-vision-title">Visual field</h3>
+              <p class="light-landmarks">Lateral geniculate nucleus · Visual cortex</p>
+              <div class="light-controls">
+                <label class="ctrl-group"><span>Source eye</span>
+                  <select id="systems-eye"><option value="left">Left eye</option><option value="right">Right eye</option></select>
+                </label>
+                <label class="ctrl-group"><span>Point in view</span>
+                  <select id="systems-field"><option value="left">Left field</option><option value="right">Right field</option></select>
+                </label>
+              </div>
+              <div id="light-vision"></div>
+            </article>
+            <article class="light-reflex" aria-labelledby="light-reflex-title">
+              <h3 id="light-reflex-title">Pupil response</h3>
+              <p class="light-landmarks">Pretectum · Iris sphincter</p>
+              <div class="light-controls" id="light-pupil-inputs"></div>
+              <div id="light-reflex"></div>
+            </article>
+            <article class="light-clock" aria-labelledby="light-clock-title">
+              <h3 id="light-clock-title">Body clock</h3>
+              <p class="light-landmarks">Suprachiasmatic nuclei · Melatonin</p>
+              <div class="light-controls">
+                <label class="ctrl-group"><span>Melatonin measurement</span>
+                  <select id="systems-clock">
+                    <option value="during">Suppression during light</option>
+                    <option value="after">Shift in timing afterwards</option>
+                    <option value="pulse">Timing in a one-hour study</option>
+                  </select>
+                </label>
+              </div>
+              <div id="light-clock"></div>
+            </article>
+          </div>
+          <div id="light-announcement" class="sr-only" role="status" aria-atomic="true"></div>
+          <p class="light-note">Inspect a claim to see its evidence. Author links open the original publications. T4-cross means AI readers from different providers agreed after reading the full text.</p>
+        </div>
+        <section id="systems-experiments" aria-labelledby="systems-title" hidden>
+          <div class="control-bar">
+            <h3 id="systems-title">Compare studies</h3>
+            <label class="ctrl-group" hidden>
+              <span>Light in</span>
+              <select id="systems-lit">
+                <option value="left">Left eye</option>
+                <option value="right">Right eye</option>
+              </select>
+            </label>
+            <label class="ctrl-group" hidden>
+              <span>Adult age group</span>
+              <select id="systems-band">
+                <option value="all">All adults</option>
+                <option>18–35</option>
+                <option>36–50</option>
+                <option>51–65</option>
+                <option>66–80</option>
+              </select>
+            </label>
+            <label class="ctrl-group" hidden>
+              <span>Odour</span>
+              <select id="systems-odor">
+                <option value="all">All odours</option>
+                <option value="androstenone">Androstenone</option>
+                <option value="beta_ionone">β-ionone</option>
+                <option value="cyclopentadecanone">Cyclopentadecanone (musk)</option>
+                <option value="acetophenone">Acetophenone</option>
+                <option value="fatty_acids">Fatty acids</option>
+                <option value="odor_panel">Odorant panel in mice</option>
+              </select>
+            </label>
+            <label class="ctrl-group" hidden>
+              <span>Head turn</span>
+              <select id="systems-turn">
+                <option value="leftward">Turn left</option>
+                <option value="rightward">Turn right</option>
+              </select>
+            </label>
+            <label class="ctrl-group" hidden>
+              <span>Stimulus</span>
+              <select id="systems-stimulus">
+                <option value="all">All stimuli</option>
+                <option value="heat">Heat</option>
+                <option value="mechanical">Mechanical pressure</option>
+                <option value="electrical">Electrical stimulation</option>
+                <option value="laser">Laser</option>
+                <option value="varied">Pooled stimuli</option>
+                <option value="unspecified">Unspecified in abstract</option>
+              </select>
+            </label>
+            
+            
+            
+            <label class="ctrl-group" hidden>
+              <span>Align recordings to</span>
+              <select id="systems-anchor">
+                <option value="cue">Bowl placement</option>
+                <option value="drink">Drinking onset</option>
+              </select>
+            </label>
+            <label class="ctrl-group" hidden>
+              <span>Inhibited cells · MnPO/OVLT</span>
+              <select id="systems-population">
+                <option value="vglut2">Vglut2 · 6 mice</option>
+                <option value="vgat">Vgat · 7 mice</option>
+              </select>
+            </label>
+            
+            
+            
+            
+            
+            
+            
+            
+            <label class="ctrl-group">
+              <span>Choice replay</span>
+              <select id="systems-animal"><option value="group">Group accuracy</option></select>
+            </label>
+            <label class="ctrl-group">
+              <span>Trial from switch</span>
+              <input type="range" id="systems-trial" aria-label="Trial from switch" min="-5" max="19" step="1" value="0">
+            </label>
+            <label class="ctrl-group">
+              <span>Held out for group test</span>
+              <select id="systems-holdout">
+                <option value="session">Session</option>
+                <option value="forward">Later session</option>
+                <option value="mouse">Mouse</option>
+                <option value="lab">Laboratory</option>
+                <option value="schedule">Schedule</option>
+                <option value="joint">Lab and schedule</option>
+              </select>
+            </label>
+            
+            
+            <label class="ctrl-group">
+              <span>Measurement</span>
+              <select id="systems-level">
+                <option value="all">All measurements</option>
+                <option value="population_calcium">Neural calcium signal</option>
+                <option value="water_intake">Water intake</option>
+                <option value="thirst_rating">Thirst rating</option>
+                <option value="plasma_vasopressin">Plasma vasopressin</option>
+                <option value="plasma_osmolality">Plasma osmolality</option>
+                <option value="landmark_control">Landmark control</option>
+                <option value="field_shift">Field shift</option>
+                <option value="population_gain">Population gain</option>
+                <option value="head_scanning">Head scanning</option>
+                <option value="cue_conflict">Cue conflict</option>
+                <option value="reach_adaptation">Late adaptation</option>
+                <option value="reach_retention">Retention</option>
+                <option value="reach_update">Next reach</option>
+                <option value="reach_performance">Task error</option>
+                <option value="finger_dominance">Finger preference</option>
+                <option value="finger_overlap">Between people</option>
+                <option value="finger_repeat">Repeat scans</option>
+                <option value="choice_behavior">Choice behaviour</option>
+                <option value="choice_model">Choice models</option>
+                <option value="neural_decoding">Neural decoding</option>
+                <option value="expression">Expression</option>
+                <option value="binding">Binding</option>
+                <option value="signaling">Intracellular signals</option>
+                <option value="excitability">Excitability</option>
+                <option value="circuit">Circuit output</option>
+                <option value="endocrine">Hormone response</option>
+                <option value="fluid_motion">Fluid motion</option>
+                <option value="projection_tracing">Projection tracing</option>
+                <option value="projection_response">Response in projection-labelled cells</option>
+                <option value="tracer_distribution">Tracer distribution</option>
+                <option value="clearance_estimate">Clearance estimate</option>
+                <option value="plasma_biomarkers">Plasma biomarkers</option>
+                <option value="functional_mapping">Functional MRI</option>
+                <option value="stimulation_mapping">Stimulation mapping</option>
+                <option value="lesion_mapping">Lesion mapping</option>
+                <option value="longitudinal_change">Recovery over time</option>
+                <option value="myelin_sensitive_mri">Myelin-sensitive MRI</option>
+                <option value="myelin_volume">Isolated myelin volume</option>
+                <option value="place_estimate">Cochlear models</option>
+                <option value="cochlear_response">Cochlear recordings</option>
+                <option value="frequency_preference">Brain frequency maps</option>
+                <option value="odor_intensity">Intensity rank</option>
+                <option value="odor_pleasantness">Pleasantness rank</option>
+                <option value="odor_sensitivity">Detection threshold</option>
+                <option value="odor_discrimination">Isotope discrimination</option>
+                <option value="odor_response">Receptor response</option>
+                <option value="odor_coding">Receptor combinations</option>
+                <option value="phase_shift">Clock shift</option>
+                <option value="melatonin_suppression">Acute melatonin suppression</option>
+                <option value="phase_suppression">Suppression and clock shift</option>
+                <option value="spindle_density">Spindle density</option>
+                <option value="event_detection">Event detection</option>
+                <option value="event_timing">Event timing</option>
+                <option value="state_dependence">State dependence</option>
+                <option value="arterial_pressure">Arterial pressure</option>
+                <option value="cardiac_response">Heart rate</option>
+                <option value="sympathetic_activity">Sympathetic activity</option>
+                <option value="vascular_response">Vascular response</option>
+                <option value="cardiovagal_sensitivity">Cardiovagal sensitivity</option>
+                <option value="pain_report">Pain report</option>
+                <option value="brain_pattern">Brain pattern</option>
+                <option value="spinal_imaging">Spinal imaging</option>
+                <option value="withdrawal_reflex">Withdrawal reflex</option>
+                <option value="evoked_potential">Evoked potential</option>
+                <option value="descending_modulation">Descending modulation</option>
+                <option value="pupillometry">Pupillometry</option>
+                <option value="reflex_timing">Reflex onset</option>
+                <option value="reflex_gain">Reflex gain</option>
+                <option value="corrective_saccades">Corrective saccades</option>
+                <option value="dynamic_acuity">Dynamic visual acuity</option>
+                <option value="spatial_validation">MRI and tissue stain</option>
+              </select>
+            </label>
+            
+            
+            
+            
+            <label class="ctrl-group" hidden>
+              <span>Sleep state</span>
+              <select id="systems-state">
+                <option value="all">All states</option>
+                <option value="n2">N2 only</option>
+                <option value="pooled">N2 and N3 pooled</option>
+                <option value="nrem">Non-REM overall</option>
+                <option value="compared">Compare sleep and wake</option>
+              </select>
+            </label>
+            
+            <label class="ctrl-group" hidden>
+              <span>Age in years</span>
+              <input id="systems-age" type="number" min="0" step="any" placeholder="Any age" aria-describedby="age-guide">
+            </label>
+            <label class="ctrl-group" hidden>
+              <span>Study design</span>
+              <select id="systems-design">
+                <option value="all">All designs</option>
+                <option value="longitudinal">Longitudinal</option>
+                <option value="cross_sectional">Cross-sectional</option>
+                <option value="mixed">Mixed follow-up</option>
+                <option value="spatial">Spatial comparison</option>
+              </select>
+            </label>
+            <label class="ctrl-group" hidden>
+              <span>Analysis by sex</span>
+              <select id="systems-sex">
+                <option value="all">All analyses</option>
+                <option value="descriptive">Sample description only</option>
+                <option value="group_comparison">Group comparison</option>
+                <option value="main_effect">Main effect</option>
+                <option value="interaction">Age interaction tested</option>
+                <option value="separate_curves">Separate curves</option>
+              </select>
+            </label>
+            <label class="ctrl-group" hidden>
+              <span>Task</span>
+              <select id="systems-domain">
+                <option value="all">All tasks</option>
+                <option value="production">Speech production</option>
+                <option value="naming">Picture naming</option>
+                <option value="comprehension">Comprehension</option>
+              </select>
+            </label>
+            <label class="ctrl-group">
+              <span>Preparation</span>
+              <select id="systems-model">
+                <option value="all">All preparations</option>
+                <option value="tissue">Tissue</option>
+                <option value="recombinant">Recombinant receptors</option>
+                <option value="slice">Brain slices</option>
+                <option value="in_vivo">In vivo</option>
+              </select>
+            </label>
+          </div>
+          <p class="card-sub" id="age-guide" hidden>Use 0.5 for six months. This filter finds studies whose reported age range spans your entry at recruitment, scanning or death. It excludes unknown ranges. A match gives no estimate for an individual.</p>
+          <div id="systems-assays">
+            <div id="study-status" role="status"></div>
+            <div id="study-announcement" class="sr-only" role="status" aria-atomic="true"></div>
+            <div id="study-replay"></div>
+            <div id="study-cards"></div>
+          </div>
+          <h3>System overview</h3>
+        </section>
+        <div id="systems-grid" class="systems-grid"></div>
+      </div>
+    </section>
+
+    <!-- PANEL 3: VALUE CLOUDS LAB -->
+    <section id="panel-clouds" role="tabpanel" aria-labelledby="tab-clouds" hidden="until-found">
+      <div class="panel-inner">
+        <div class="panel-head">
+          <div>
+            <h2>Value clouds</h2>
+            <p class="panel-lead">Compare counts from human studies by method. A single-study curve illustrates variation within that sample. Individual predictions require at least five independent studies.</p>
+            <nav class="questions" aria-label="Study comparison"><strong>Compare studies</strong>
+              <a href="#tab=clouds&amp;cloud=human.locus_coeruleus.neuron_count">How many neurons are in the human locus coeruleus?</a>
+            </nav>
+          </div>
+          <button type="button" id="clouds-copy-link" class="btn btn-subtle" title="Copy the view without your candidate value">Copy link</button>
+        </div>
+
+        <div class="clouds-layout">
+          <label class="ctrl-group cloud-picker">
+            <span>Quantity</span>
+            <select id="clouds-quantity"></select>
+          </label>
+          <aside class="clouds-sidebar" aria-label="Available brain quantities">
+            <h3 class="eyebrow">Quantities</h3>
+            <div id="clouds-list" class="clouds-list"></div>
+          </aside>
+
+          <div class="clouds-stage">
+            <div id="cloud-caveat" class="banner banner-warn" hidden></div>
+            <div id="cloud-header" class="cloud-header"></div>
+            <section id="cloud-comparison" aria-label="Study comparison" hidden>
+              <div id="comparison-intro"></div>
+              <div class="control-bar">
+                <label class="ctrl-group">
+                  <span>Side counted</span>
+                  <select id="clouds-side">
+                    <option value="all">All sides</option>
+                    <option value="unilateral">One side or per side</option>
+                    <option value="bilateral">Both sides combined</option>
+                    <option value="unstated">Side unresolved</option>
+                  </select>
+                </label>
+                <label class="ctrl-group">
+                  <span>Cells counted</span>
+                  <select id="clouds-cells">
+                    <option value="all">All definitions</option>
+                    <option value="pigmented">Pigmented</option>
+                    <option value="th_positive">TH-positive</option>
+                    <option value="mid_large">All mid-sized and large</option>
+                  </select>
+                </label>
+                <button id="comparison-reset" type="button" class="btn btn-subtle">Reset filters</button>
+              </div>
+              <p id="comparison-status" role="status"></p>
+              <div id="comparison-rows"></div>
+            </section>
+            <div id="cloud-model">
+
+            <div class="card">
+              <div class="card-head">
+                <h3>Distributions by counting method</h3>
+                <div class="probe-controls">
+                  <label for="cloud-probe-input">Place candidate:</label>
+                  <input id="cloud-probe-input" autocomplete="off" aria-describedby="candidate-privacy" type="number" step="any" min="0" placeholder="e.g. 15000000">
+                  <button type="button" id="cloud-probe-btn" class="btn btn-primary">Compute centile</button>
+                  <button type="button" id="cloud-probe-clear" class="btn btn-subtle">Clear</button>
+                  <button type="button" id="cloud-export-density" class="btn btn-subtle" title="Export density cloud plate as SVG">Export SVG</button>
+                </div>
+              </div>
+              <p id="candidate-privacy" class="card-sub">Changing quantities clears your candidate. Shared links omit it. The exported density chart includes the plotted value.</p>
+              <div id="cloud-probe-result" class="probe-result" aria-live="polite" hidden></div>
+              <div id="cloud-density-svg" class="chart-box"></div>
+            </div>
+
+            <div class="two-col">
+              <div class="card">
+                <div class="card-head">
+                  <h3>Study estimates and eligible summaries (log scale)</h3>
+                  <button type="button" id="cloud-export-forest" class="btn btn-subtle" title="Export forest plot as SVG">Export SVG</button>
+                </div>
+                <div id="cloud-forest-svg" class="chart-box"></div>
+              </div>
+              <div class="card">
+                <h3>Separated Log-Variance Decomposition</h3>
+                <div id="cloud-variance-box"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>Primary study observations</h3>
+              <div id="cloud-studies-table"></div>
+            </div>
+
+            <details class="method-drawer">
+              <summary>Statistical estimator &amp; Cochrane caveats (pool_values@0.8.0)</summary>
+              <p>We show the observations separately if a series tag or publication recurs within a quantity and study independence needs review. Eligible independent studies enter a random-effects model on the natural-log scale. Diamonds show geometric means with modified Hartung&ndash;Knapp intervals (variance multiplier floored at one). The bundle also records Wald intervals, REML and DerSimonian&ndash;Laird estimates of heterogeneity, Cochran’s Q and I&sup2;.</p>
+              <p>A single study shows a fitted lognormal spread. Its central 95% describes the sample. Between-study variation remains unknown.</p>
+              <p>Each counting method needs at least five independent studies for prediction. Dashed whiskers estimate the range of underlying means in similar studies (Student <em>t</em>, k &minus; 1 degrees of freedom). The bundle also shows how this range changes with k &minus; 2 degrees of freedom. With few or unevenly sized studies, actual coverage can differ from 95%.</p>
+              <p>An individual prediction uses the fitted median, adds within-study variation and uses k &minus; 2 degrees of freedom. Its coverage has yet to be tested on independent data.</p>
+            </details>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 4: PATHWAY TRACER -->
+    <section id="panel-tracer" role="tabpanel" aria-labelledby="tab-tracer" hidden="until-found">
+      <div id="tracer-announcement" role="status" aria-atomic="true" class="sr-only"></div>
+      <div class="panel-inner">
+        <div class="panel-head">
+          <div>
+            <h2>Pathway tracer</h2>
+            <p class="panel-lead">Follow links and inspect the evidence for each step. Two studies can name the same region and sample different cells. A multi-step route leaves the net effect open.</p>
+          </div>
+        </div>
+
+        <form id="tracer-form" class="tracer-controls card">
+          <div class="tracer-grid">
+            <label class="ctrl-group">
+              <span>Start region or item</span>
+              <select id="tracer-source"></select>
+            </label>
+            <label class="ctrl-group">
+              <span>End region or item</span>
+              <select id="tracer-target"></select>
+            </label>
+            <label class="ctrl-group">
+              <span>Species mode</span>
+              <select id="tracer-species">
+                <option value="human-derived">Human + animal inferences</option>
+                <option value="all">All Species</option>
+                <option value="NCBITaxon:9606">Human studies only</option>
+                <option value="NCBITaxon:9541">Cynomolgus macaque (NCBITaxon:9541)</option>
+                <option value="NCBITaxon:9544">Rhesus macaque (NCBITaxon:9544)</option>
+                <option value="NCBITaxon:9539">Macaque, species unspecified (NCBITaxon:9539)</option>
+                <option value="NCBITaxon:10116">Rat (NCBITaxon:10116)</option>
+                <option value="NCBITaxon:10090">Mouse (NCBITaxon:10090)</option>
+                <option value="NCBITaxon:9515">Tufted capuchin</option>
+                <option value="NCBITaxon:9520">Squirrel monkey (genus)</option>
+                <option value="NCBITaxon:9989">Rodent (order)</option>
+                <option value="NCBITaxon:40674">Mammalia (general)</option>
+              </select>
+            </label>
+            <label class="ctrl-group">
+              <span>Connection type</span>
+              <select id="tracer-mode" aria-describedby="tracer-mode-note">
+                <option value="any">All links</option>
+                <option value="directed">Directed only</option>
+                <option value="structural">Structural only</option>
+              </select>
+            </label>
+            <label class="ctrl-group">
+              <span>Max hops</span>
+              <select id="tracer-hops">
+                <option value="1">1 hop</option>
+                <option value="2">2 hops</option>
+                <option value="3">3 hops</option>
+                <option value="4">4 hops</option>
+                <option value="5" selected>5 hops</option>
+                <option value="6">6 hops</option>
+              </select>
+            </label>
+            <label class="ctrl-group">
+              <span>Min. connection tier</span>
+              <select id="tracer-tier">
+                <option value="0">T0+</option>
+                <option value="1">T1+ · Include candidates</option>
+                <option value="2" selected>T2+</option>
+                <option value="3">T3+</option>
+                <option value="4">T4 (Cross-provider or expert)</option>
+              </select>
+            </label>
+            <label class="ctrl-group">
+              <span>Human applicability by step</span>
+              <select id="tracer-scope">
+                <option value="all">All levels</option>
+                <option value="mapped">Direct or equivalent</option>
+                <option value="limited">Limited mappings</option>
+                <option value="unbridged">No mapping</option>
+              </select>
+            </label>
+            <label class="ctrl-check" style="align-self:end; padding-bottom: 0.45rem;">
+              <input id="tracer-primary" type="checkbox">
+              <span>Primary only</span>
+            </label>
+          </div>
+          <p id="tracer-mode-note" class="card-sub"></p>
+          <div class="tracer-actions">
+            <button type="submit" class="btn btn-primary">Trace pathways</button>
+            <button type="button" id="tracer-copy-link" class="btn btn-subtle">Copy link</button>
+            <details class="trace-examples">
+              <summary>Example pathways</summary>
+              <div class="preset-chips" id="tracer-presets" role="group" aria-label="Example pathway traces"></div>
+            </details>
+          </div>
+        </form>
+
+        <div id="tracer-results" class="tracer-results"></div>
+      </div>
+    </section>
+
+    <!-- PANEL 5: EVIDENCE LEDGER -->
+    <section id="panel-ledger" role="tabpanel" aria-labelledby="tab-ledger" hidden="until-found">
+      <div class="panel-inner">
+        <div class="panel-head">
+          <div>
+            <h2>Evidence ledger</h2>
+            <p class="panel-lead">Status and source tier apply to the whole claim. Search by citation reference to see how that source supports each match. A separate connection tier shows whether the entire link qualifies for tracing. Check the species before drawing conclusions about humans.</p>
+          </div>
+          <button type="button" id="ledger-copy-link" class="btn btn-subtle" title="Copy the current page, assertion query and filters">Copy link</button>
+        </div>
+
+        <div id="contested-spotlight" class="banner banner-danger" hidden></div>
+
+        <div class="control-bar" role="region" aria-label="Assertion filters">
+          <label class="ctrl-group ctrl-grow">
+            <span>Search assertions</span>
+            <input id="ledger-query" type="search" placeholder="Search claim text, node, species, or citation ref…">
+          </label>
+          <label class="ctrl-group">
+            <span>Claim status</span>
+            <select id="ledger-status">
+              <option value="all">All statuses</option>
+              <option value="contested">Contested</option>
+              <option value="supported">Supported</option>
+              <option value="provisional">Provisional</option>
+              <option value="partial">Partial</option>
+              <option value="unverified">Unverified</option>
+            </select>
+          </label>
+          <label class="ctrl-group">
+            <span>Claim source tier</span>
+            <select id="ledger-tier">
+              <option value="all">All tiers</option>
+              <option value="T4">T4 (Cross-provider or expert)</option>
+              <option value="T3">T3 / T3-blind</option>
+              <option value="T2">T2</option>
+              <option value="T1">T1</option>
+              <option value="T0">T0</option>
+            </select>
+          </label>
+          <label class="ctrl-group">
+            <span>Evidence level</span>
+            <select id="ledger-evlevel">
+              <option value="all">All levels</option>
+              <option value="primary">Primary data</option>
+              <option value="review">Review / textbook</option>
+              <option value="none">None / unverified</option>
+              <option value="unknown">Unknown</option>
+            </select>
+          </label>
+          <label class="ctrl-group">
+            <span>Read depth</span>
+            <select id="ledger-depth">
+              <option value="all">All depths</option>
+              <option value="full_text">Full text</option>
+              <option value="abstract_only">Abstract only</option>
+            </select>
+          </label>
+          <label class="ctrl-check">
+            <input id="ledger-access-only" type="checkbox">
+            <span>Access-limited only</span>
+          </label>
+        </div>
+
+        <div class="table-meta-bar">
+          <span id="ledger-count-label">Showing 0 assertions</span>
+          <div class="pagination">
+            <button type="button" id="ledger-prev" class="btn btn-subtle">Previous</button>
+            <span id="ledger-page-label">Page 1</span>
+            <button type="button" id="ledger-next" class="btn btn-subtle">Next</button>
+          </div>
+        </div>
+
+        <p id="ledger-scope" class="card-sub" hidden></p>
+        <div tabindex="0" role="region" aria-labelledby="ledger-caption" class="table-wrapper">
+          <table id="ledger-table" class="ledger-table">
+            <caption id="ledger-caption" class="sr-only">Filterable atomic assertion verification ledger</caption>
+            <thead>
+              <tr>
+                <th scope="col">Assertion</th>
+                <th scope="col">Claim text</th>
+                <th scope="col">Claim status &amp; tiers</th>
+                <th scope="col">Evidence &amp; Depth</th>
+                <th scope="col">Species &amp; Basis</th>
+              </tr>
+            </thead>
+            <tbody id="ledger-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="panel-research" role="tabpanel" aria-labelledby="tab-research" hidden="until-found">
+      <div id="research-announcement" role="status" aria-atomic="true" class="sr-only"></div>
+      <div class="panel-inner">
+        <div class="panel-head">
+          <div>
+            <h2>Research questions</h2>
+            <p class="panel-lead">Compare the findings, their limits and the evidence behind each answer.</p>
+          </div>
+          <button type="button" id="research-copy-link" class="btn btn-subtle">Copy link</button>
+        </div>
+        <div class="review-layout">
+          <div class="review-controls">
+            <label class="ctrl-group">
+              <span>Choose a question</span>
+              <select id="research-question"></select>
+            </label>
+            <label class="ctrl-group review-picker">
+              <span class="sr-only">Jump to a review section</span>
+              <select id="review-jump"></select>
+            </label>
+          </div>
+          <nav class="review-index" aria-label="Sections in this question">
+            <h3 class="eyebrow">In this question</h3>
+            <div id="review-jumps"></div>
+            <p id="review-source-count"></p>
+          </nav>
+          <div id="review-body">
+            <div id="research-summary" data-section="Overview" tabindex="-1" class="card"></div>
+            <section id="research-robustness" class="card" data-section="Analytical robustness" tabindex="-1" aria-labelledby="robustness-title">
+              <h3 id="robustness-title">Analytical robustness</h3>
+              <label class="ctrl-group research-picker" hidden>
+                <span id="check-count">Choose a comparison</span>
+                <select id="research-check"></select>
+              </label>
+              <div id="check-result"></div>
+            </section>
+            <div id="research-analysis" data-section="Atlas reanalysis" tabindex="-1" class="card" hidden></div>
+            <section id="research-findings" data-section="Research leads" tabindex="-1" class="card" hidden></section>
+            <div class="card" id="research-impact" data-section="Mapping scenario" tabindex="-1" hidden>
+              <h3>What would change if this mapping gained support?</h3>
+              <label class="ctrl-check">
+                <input type="checkbox" id="research-assume">
+                <span id="research-assume-label"></span>
+              </label>
+              <div id="research-scenario"></div>
+            </div>
+            <section class="card" id="research-discovery" data-section="Literature screen" tabindex="-1" aria-labelledby="discovery-title" hidden></section>
+            <section class="card" id="research-evidence" data-section="Evidence dependencies" tabindex="-1" aria-labelledby="dependencies-title">
+              <h3 id="dependencies-title">What depends on this evidence?</h3>
+              <p id="research-coverage" class="card-sub"></p>
+              <label class="ctrl-group research-picker">
+                <span>Publication, sample, material or analysis</span>
+                <select id="research-origin"></select>
+              </label>
+              <div id="research-dependents"></div>
+            </section>
+            <div class="card" id="research-studies" data-section="Source findings" tabindex="-1"></div>
+            <div class="card" id="research-next" data-section="Next steps" tabindex="-1"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 7: EPISTEMIC TELEMETRY -->
+    <section id="panel-telemetry" role="tabpanel" aria-labelledby="tab-telemetry" hidden="until-found">
+      <div class="panel-inner">
+        <div class="panel-head">
+          <div>
+            <h2>Evidence coverage and review priorities</h2>
+            <p class="panel-lead">Source checks and cross-species evidence answer different questions. Compare them for this release and see which gaps affect the most routes.</p>
+          </div>
+        </div>
+
+        <div id="telemetry-kpis" class="telemetry-kpis"></div>
+        <div class="card">
+          <h3>Source verification and human applicability</h3>
+          <div id="telemetry-applicability"></div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <h3>Verification Ladder &amp; Evidence Mix</h3>
+            <div id="telemetry-bars"></div>
+          </div>
+          <div class="card">
+            <h3>Negative-Control Reader Calibration</h3>
+            <p class="card-sub">These tests measure detection of deliberately altered claims. Accuracy on naturally occurring claims needs separate evaluation.</p>
+            <div id="telemetry-calib"></div>
+          </div>
+        </div>
+
+        <div class="card" id="telemetry-rechecks" hidden></div>
+
+        <div class="card">
+          <h3>Cross-species mappings to review</h3>
+          <div id="telemetry-homology"></div>
+        </div>
+
+        <div class="card">
+          <h3>Connections to review</h3>
+          <p class="card-sub">Edges ranked by how many bounded simple paths they gate due to contested contradictions, partial/unverified status, open-access limits, or missing pathway signs.</p>
+          <div id="telemetry-bottlenecks"></div>
+        </div>
+
+        <details class="method-drawer">
+          <summary>Verification tier definitions (ADR 0003) &amp; Ground Rules</summary>
+          <ul>
+            <li><strong>T0</strong> carries no verification.</li>
+            <li><strong>T1</strong> confirms reference identity only.</li>
+            <li><strong>T2</strong> records reader support.</li>
+            <li><strong>T3</strong> records agreement between readers. The blind suffix indicates separate reads.</li>
+            <li><strong>T4-cross</strong> records agreement between calibrated AI readers from at least two providers who read the full text. Quote checks and named expert reviews are tracked separately. This tier alone establishes neither human evidence nor biological certainty.</li>
+            <li><strong>Reader receipts</strong> show whether the credited readings can be traced to a specific claim, source and passage. Bound means all have those records. Legacy means none do. Mixed means only some do. These records cannot establish reader isolation or human review.</li>
+          </ul>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p><strong>brain-map</strong> · Code under Apache-2.0 · <span id="data-rights"></span> · Federated with Axonarium (ADR 0001) · <a href="NOTICE" download>Software notices</a></p>
+    <details id="source-credits" hidden>
+      <summary>Source credits and reuse terms</summary>
+      <ul></ul>
+    </details>
+  </footer>
+
+  <!-- UNIFIED EVIDENCE INSPECTOR DIALOG -->
+  <dialog id="inspector-dialog" closedby="any" aria-labelledby="inspector-title">
+    <div class="inspector-shell">
+      <header class="inspector-header">
+        <div>
+          <span id="inspector-kind" class="eyebrow"></span>
+          <h2 id="inspector-title">Evidence Inspector</h2>
+        </div>
+        <button type="button" id="inspector-copy-link" class="btn btn-subtle">Copy link</button>
+        <button type="button" id="inspector-close" class="icon-btn" aria-label="Close evidence inspector">&times;</button>
+      </header>
+      <div id="inspector-body" class="inspector-body"></div>
+    </div>
+  </dialog>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

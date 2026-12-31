@@ -1,0 +1,38 @@
+brain-map third-party notices
+
+The public atlas includes independently computed analyses. See the source
+credits in the bundle README and atlas for data sources and changes.
+The release includes no upstream repository checkout. The following
+MIT notices accompany the software references underlying these analyses.
+
+IBL plotting code
+https://github.com/int-brain-lab/paper-brain-wide-map/blob/de37454426bc4107047b5a18b854fc1ef7a5959c/LICENSE
+Copyright (c) 2018 International Brain Laboratory
+
+IBL task code
+https://github.com/int-brain-lab/iblrig/blob/c1c898afef25f176aa4fa657eeb4865e35ab69e8/LICENSE
+Copyright (c) 2022 International Brain Laboratory
+
+PainGen analysis
+https://github.com/rotemb9/paingen-placebo-fmri-paper/blob/da46f2f9739ad2e9eeb9658711582be6357c1026/LICENSE
+Copyright (c) 2023 Rotem Botvinik-Nezer
+
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
