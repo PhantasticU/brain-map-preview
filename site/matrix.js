@@ -6,7 +6,7 @@ export const APPLICATION = {
   structural_only: { label: "Human structure only", group: "mapped", color: "var(--dmri)" },
   inferred: { label: "Inferred · equivalent regions", group: "mapped", color: "var(--accent)" },
   partial_correspondence: { label: "Partial correspondence", group: "limited", color: "var(--warn)" },
-  incomplete_mapping: { label: "Incomplete mapping", group: "limited", color: "var(--warn)" },
+  incomplete_mapping: { label: "Cross-species mapping incomplete", group: "limited", color: "var(--warn)" },
   unbridged: { label: "No mapping", group: "unbridged", color: "var(--purple)" },
   candidate: { label: "Candidate", group: "candidate", color: "var(--ink-muted)" },
 };
@@ -498,7 +498,10 @@ export function renderMatrix(wrap, atlas, view, matches, links, change, glyphs) 
   const { nodes, rows, columns, pairs, row, col, rowTotal, colTotal, large, unmatched } = matrixWindow(atlas, view, matches);
   const byId = new Map(links.map(l => [l.id, l]));
   const incoming = view.axis === "to";
-  const [rowName, colName] = incoming ? ["Targets", "Sources"] : ["Sources", "Targets"];
+  // Preserve the chosen axis in the URL for the next directional view.
+  const symmetric = links.length > 0 && links.every(l => l.undirected && l.reverse?.undirected);
+  const [rowName, colName] = symmetric ? ["Rows", "Columns"]
+    : incoming ? ["Targets", "Sources"] : ["Sources", "Targets"];
   const empty = unmatched ? `No matches for ${rows[0].label} in this direction. Clear the selection to browse other regions.`
     : !matches.length ? "No connections match these filters. Try a broader filter or inspect a region." : "";
   document.getElementById("matrix-status").textContent = empty ||
@@ -510,13 +513,15 @@ export function renderMatrix(wrap, atlas, view, matches, links, change, glyphs) 
     return row === (incoming ? link.target : link.source) ? link : link.reverse;
   }
   function connection(link) {
-    const { id } = link;
+    const { id, labels: [step, ...notes] } = link;
     const direction = glyph(link.kind, incoming);
     const glyphText = link.undirected ? direction : `${direction} ${glyphs[link.sign] || "?"}`;
     const title = esc(link.title);
     return `<button type="button" class="adj-cell-btn ${link.dash ? "is-dashed" : ""}" style="--cell-color:${link.color}"
       data-inspect="${esc(id)}" aria-label="${title}" title="${title}">
-      <strong>${glyphText} · ${esc(link.tier)}</strong><span>${esc(link.shortLabel)}</span><span>${esc(link.application)}</span></button>`;
+      <strong>${glyphText} · ${esc(link.tier)}</strong>
+      ${link.path && link.undirected && tierNum(link.tier) >= 2 ? "" : `<span>${esc(link.shortLabel)}</span>`}
+      <span>${esc(step)}</span>${notes.map(note => `<span class="matrix-pair">${esc(note)}</span>`).join("")}</button>`;
   }
   const body = rows.map(r => {
     const cells = pairs.get(r.id);
@@ -536,7 +541,7 @@ export function renderMatrix(wrap, atlas, view, matches, links, change, glyphs) 
     `<option value="${esc(n.id)}" ${n.id === view.node ? "selected" : ""}>${esc(n.label)}${pairs.get(n.id).size ? "" : " · No matches"}</option>`).join("");
   const focused = wrap.contains(document.activeElement) ? document.activeElement.id : "";
   wrap.innerHTML = `<div class="matrix-tools">
-    <select id="matrix-axis" aria-label="Row direction">
+    <select id="matrix-axis" aria-label="Row direction" ${symmetric ? "hidden disabled" : ""}>
       <option value="from">Rows · Sources</option><option value="to" ${incoming ? "selected" : ""}>Rows · Targets</option>
     </select>
     <select id="matrix-jump" aria-label="Find a matrix row"><option value="">${view.node ? "Clear selection" : "Jump to region"}</option>${options}</select>
@@ -544,7 +549,11 @@ export function renderMatrix(wrap, atlas, view, matches, links, change, glyphs) 
     </div>
     <p class="matrix-summary">${empty ? esc(empty) : large
       ? `${rowTotal} of ${nodes.length} regions have matching rows. Jump to any region to inspect it.`
-      : "Select a region or connection to inspect its evidence."}</p>
+      : symmetric ? "" : "Select a region or connection to inspect its evidence."}
+      ${!empty && links.some(l => l.undirected && l.reverse?.undirected)
+        ? "Mirrored ●—● cells show one undirected link." : ""}
+      ${links.some(link => link.path?.human_applicability === "incomplete_mapping" && link.labels.length > 1)
+        ? "“Direct or equivalent” includes human structure. Inferring direction from animal studies requires equivalent mappings for both regions." : ""}</p>
     ${rows.length ? `
     <table role="table" class="adj-matrix">
       <caption class="sr-only">${rowName} by ${colName.toLowerCase()}. Structural connections appear in both positions.</caption>

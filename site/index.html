@@ -126,16 +126,17 @@
                     <option value="derivation">Human applicability</option>
                   </select>
                 </label>
-                <label class="ctrl-group">
-                  <span>Minimum connection tier</span>
-                  <select id="wiring-tier">
+                <div class="ctrl-group">
+                  <label for="wiring-tier">Minimum connection tier</label>
+                  <select id="wiring-tier" aria-describedby="wiring-tier-hint">
                     <option value="0">T0+ · All records</option>
                     <option value="1">T1+ · Include candidates</option>
                     <option value="2" selected>T2+ · Eligible studies</option>
                     <option value="3">T3+ · Two AI readers</option>
                     <option value="4">T4 · AI agreement or expert</option>
                   </select>
-                </label>
+                  <span id="wiring-tier-hint"></span>
+                </div>
                 <label class="ctrl-group">
                   <span>Human applicability by step</span>
                   <select id="wiring-scope">
@@ -206,7 +207,7 @@
         <details class="method-drawer">
           <summary>How to read the evidence</summary>
           <p>Line weight shows the tier for the displayed connection. A source may score higher if the evidence supports only part of the claim. Proposed directions are capped at T1. At T4-cross, AI readers from different providers agreed after reading the full text. A high tier can describe an animal study.</p>
-          <p>A structural link (●—●) leaves signal direction and effect open. A matrix entry at both ends of that link represents one observation. The applicability filter uses the displayed step. The inspector also assesses the pair across studies. A pair can have direct human structural evidence and still lack a complete mapping for the animal direction.</p>
+          <p>A structural link (●—●) leaves signal direction and effect open. The two mirrored cells show one undirected link. Several observations can support that link. The applicability filter uses the displayed step. The inspector also assesses the pair across studies. A pair can have direct human structural evidence and still lack a complete mapping for the animal direction.</p>
           <p>Solid lines show direct human evidence or an inference with equivalent mappings. Dashes show limited mappings. Dots show missing mappings or candidates. In individual species views, broken lines mark claims with limited support.</p>
         </details>
         <details class="method-drawer guided-questions">
@@ -651,7 +652,7 @@
             <details class="method-drawer">
               <summary>Statistical estimator &amp; Cochrane caveats (pool_values@0.8.0)</summary>
               <p>We show the observations separately if a series tag or publication recurs within a quantity and study independence needs review. Eligible independent studies enter a random-effects model on the natural-log scale. Diamonds show geometric means with modified Hartung&ndash;Knapp intervals (variance multiplier floored at one). The bundle also records Wald intervals, REML and DerSimonian&ndash;Laird estimates of heterogeneity, Cochran’s Q and I&sup2;.</p>
-              <p>A single study shows a fitted lognormal spread. Its central 95% describes the sample. Between-study variation remains unknown.</p>
+              <p>For a method with one study, we fit a lognormal distribution to the study mean and standard deviation. The median and central 50% and 95% intervals describe this fitted within-study distribution. The observed mean appears as a filled dot. Between-study variation remains unknown.</p>
               <p>Each counting method needs at least five independent studies for prediction. Dashed whiskers estimate the range of underlying means in similar studies (Student <em>t</em>, k &minus; 1 degrees of freedom). The bundle also shows how this range changes with k &minus; 2 degrees of freedom. With few or unevenly sized studies, actual coverage can differ from 95%.</p>
               <p>An individual prediction uses the fitted median, adds within-study variation and uses k &minus; 2 degrees of freedom. Its coverage has yet to be tested on independent data.</p>
             </details>

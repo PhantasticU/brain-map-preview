@@ -600,6 +600,7 @@ p.pill { white-space: normal; max-width: 100%; overflow-wrap: anywhere; border-r
 }
 .plate-sidebar select { width: 100%; min-width: 0; padding-inline: .53rem; }
 .plate-sidebar > .ctrl-group { min-width: 0; }
+#wiring-tier-hint { font-weight: 400; letter-spacing: normal; }
 #wiring-circuit { font-weight: 600; color: var(--accent); }
 #plate-filters {
   margin-top: 1rem;
@@ -884,6 +885,7 @@ p.pill { white-space: normal; max-width: 100%; overflow-wrap: anywhere; border-r
   font-size: 0.82rem;
   min-block-size: 2.35rem;
 }
+.marginalia-main .pill { white-space: normal; overflow-wrap: anywhere; }
 .marginalia-hint { color: var(--ink-muted); font-style: italic; }
 .marginalia-main { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
 
@@ -982,6 +984,14 @@ p.pill { white-space: normal; max-width: 100%; overflow-wrap: anywhere; border-r
 .adj-cell-btn.is-dashed { border-style: dashed; }
 .adj-cell-btn:hover { background: color-mix(in oklab, var(--cell-color) 24%, var(--surface)); }
 .adj-cell-btn strong { font-size: .85rem; }
+.matrix-pair {
+  width: 100%;
+  border-top: 1px solid color-mix(in oklab, var(--cell-color) 35%, transparent);
+  margin-top: 1px;
+  padding-top: 3px;
+  text-wrap: balance;
+  hyphens: none;
+}
 .matrix-small { display: none; }
 .matrix-note { display: block; color: var(--ink-muted); font-size: .78rem; font-weight: 400; }
 
@@ -1173,6 +1183,15 @@ p.pill { white-space: normal; max-width: 100%; overflow-wrap: anywhere; border-r
 }
 
 .chart-box svg { display: block; width: 100%; height: auto; }
+#cloud-density-svg { container-type: inline-size; }
+.density-legend { display: none; }
+/* Let the captions wrap outside the graphic on narrow screens. SVG downloads keep them inside. */
+@container (width < 46rem) {
+  .density-caption { display: none; }
+  .density-legend { display: grid; gap: .5rem; margin-top: .5rem; font-size: .9rem; overflow-wrap: anywhere; }
+  .density-legend .legend-swatch { flex-shrink: 0; }
+  .density-tick { font-size: 20px; }
+}
 .rug-dot { cursor: pointer; }
 .rug-dot:hover { stroke: var(--ink); stroke-width: 1.8; }
 

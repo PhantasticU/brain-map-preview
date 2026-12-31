@@ -1,6 +1,6 @@
 # Exploring the data after your first visit
 
-Use the local file `site/data/atlas.json` from edition `d00ab30`. Keep it within the invited group. The browser and this file present the same evidence. Comparing them checks consistency and gives no independent reading of a paper.
+Use the local file `site/data/atlas.json` from edition `28a59f9`. Keep it within the invited group. The browser and this file present the same evidence. Comparing them checks consistency and gives no independent reading of a paper.
 
 ## From a link to a citation
 
@@ -34,5 +34,13 @@ The observations support anatomical localization in human lumbar tissue. The pro
 For studies involving a human molecule, check which cells or tissue supplied the measurement. For transmitter claims, use the matching entry in `attribute_support` before applying a sign or grade to a transmitter. The whole connection can include another population.
 
 The compact file stores common defaults once. For each citation, use its own `method_roles` if present. Otherwise look up its evidence label in the root `method_roles` dictionary, falling back to `unclassified` when there is no label. Similarly, use the citation’s `source_class` or the root `source_classes` entry. A default based on a label carries less detail than a paper-specific assessment.
+
+## What does an exact match mean?
+
+`endpoint_scope` compares the taxon on an edge with the taxa listed for each endpoint. `exact` means the taxon appears in that list. `unstated` means the node does not list taxa. Separately, `taxon_scope` compares the assertion with its parent record.
+
+Check the anatomical boundaries in the claim even for an exact species match. For example, find the assertion citing `jacob2022`. The graph uses a CA3 node, but the study measured CA3/4 together. The edge’s `anatomical_limit` identifies the affected claim. A separate CA3 result cannot be recovered from that combined region. Absence of this flag does not establish a precise match.
+
+For one included study, `sample_cloud.median` and its intervals come from a lognormal fit. Use the observation’s `stats` for reported values. The curve cannot tell you the observed sample median or a person’s centile.
 
 For feedback, follow the [contribution guide](CONTRIBUTING.md).

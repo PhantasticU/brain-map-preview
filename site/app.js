@@ -40,11 +40,11 @@ function pairScope(hp, kind) {
   return application(hp).label;
 }
 
-function scopeLabel(hp, selection) {
-  if (selection.human_direction) return directionLabel(selection.human_direction);
+function scopeLabels(hp, selection) {
+  if (selection.human_direction) return [directionLabel(selection.human_direction)];
   const label = application(hp, selection).label;
   const pair = pairScope(hp, selection.kind);
-  return label === pair ? label : `${label} · Pair assessment · ${pair}`;
+  return label === pair ? [label] : [label, `Pair · ${pair}`];
 }
 
 function selectedEvidence(hp, kind) {
@@ -424,8 +424,8 @@ function exportSvgElement(svgEl, filename, plateTitle) {
     key.setAttribute("font-weight", "400");
     const lens = document.getElementById("wiring-species");
     key.textContent = STATE.views.wiring.species === "human-derived"
-      ? "Human + animal inferences  ·  Weight = connection tier  ·  Dashes = limited mapping  ·  Dots = missing mapping or candidate  ·  ●—● = structure only"
-      : `${lens.selectedOptions[0].textContent}  ·  Weight = connection tier  ·  Broken line = limited support  ·  ●—● = structure only`;
+      ? "Human + animal inferences  ·  Cards = region source tier  ·  Weight = connection tier  ·  Dashes = limited mapping  ·  Dots = missing mapping or candidate  ·  ●—● = structure only"
+      : `${lens.selectedOptions[0].textContent}  ·  Cards = region source tier  ·  Weight = connection tier  ·  Broken line = limited support  ·  ●—● = structure only`;
     clone.appendChild(key);
   }
   const mf = ATLAS?.manifest;
@@ -1546,6 +1546,22 @@ function endpointNote(edge, compact = false) {
   </div>`;
 }
 
+function combinedRegion(row, selection) {
+  if (selection.tier >= 2) return "";
+  const observations = selection.studies?.length ? selection.studies : [row];
+  const labels = observations.map(s => s.anatomical_limit?.observed).filter(Boolean);
+  return labels.length ? `Combined region · ${[...new Set(labels)].join(", ")}` : "";
+}
+
+function anatomicalNote(edge) {
+  const limit = edge?.anatomical_limit;
+  if (limit?.basis !== "combined_region") return "";
+  const region = NODES_BY_ID.get(edge[limit.role]);
+  return `<p class="connection-limit"><strong>Combined region · ${esc(limit.observed)}</strong>
+    The study measured these fields together. It cannot establish this connection for
+    ${esc(region?.label || cleanLabel(edge[limit.role]))} alone. An exact species match does not resolve that boundary.</p>`;
+}
+
 function evidenceRow(e) {
   const edge = EDGES_BY_ID.get(e.edge_id);
   const proof = e.species === "NCBITaxon:9606" && e.relation !== "structurally_connected_to"
@@ -1557,7 +1573,7 @@ function evidenceRow(e) {
   return `<div class="proof-row">
     <button type="button" class="entity-chip" data-inspect="${esc(e.edge_id)}" title="${esc(e.edge_id)}">${esc(label)}</button>
     ${sourceStatus(e)} ${tierPill(`T${e.tier}`)} ${connectionGrade(e)} <span class="pill pill-neutral">${esc(speciesName(e.species))}</span>
-  </div>${directionNote(e)}${projectionNote(proof)}${passageRow(edge)}`;
+  </div>${anatomicalNote(edge)}${directionNote(e)}${projectionNote(proof)}${passageRow(edge)}`;
 }
 
 function partLabel(claim, part) {
@@ -1685,7 +1701,7 @@ function renderInspector(id) {
     } else if (structure && !directed) {
       html.push(`<p class="connection-limit"><strong>Human structure supported. Direction unresolved.</strong>
         ${method ? "Diffusion MRI can trace a route between these regions. The choice of seed does not establish the direction of signalling." : "The available structural observations leave the direction of signalling open."}
-        ${(hp.animal_directional || []).some(e => e.connection_tier >= 2) ? "The mapping is insufficient to transfer the animal direction to humans." : ""}</p>`);
+        ${(hp.animal_directional || []).some(e => e.connection_tier >= 2) ? "The cross-species mapping is insufficient to transfer the animal direction to humans." : ""}</p>`);
     } else if (structure && directed) {
       html.push('<p class="connection-limit">Independent evidence supports structure and direction. The arrow applies only in the direction shown. A structural route can be explored in either order.</p>');
     } else if (selection?.kind === "proposal") {
@@ -1781,6 +1797,7 @@ function renderInspector(id) {
         ${limit ? esc(limit) : item.association_tier < 2 ? "Insufficient evidence for a T2 route." : ""}
         An association alone cannot establish the direction or net effect of a neural signal.</p>`);
     }
+    if (item.anatomical_limit) parts.push(anatomicalNote(item));
     if (item.direction_review) parts.push(directionNote(item));
     if (item.endpoint_review) {
       parts.push(endpointNote(item));
@@ -1997,7 +2014,10 @@ function renderWiring() {
     const derived = species === "human-derived";
     const category = derived ? application(row, selected) : null;
     const source = selectedSourceTier(row, selected);
-    const label = directionLabel(selected.human_direction) || (derived ? scopeLabel(row, selected) : speciesName(row.species));
+    const labels = derived ? scopeLabels(row, selected) : [directionLabel(selected.human_direction) || speciesName(row.species)];
+    const anatomy = combinedRegion(row, selected);
+    if (anatomy) labels.push(anatomy);
+    const label = labels.join(" · ");
     const sign = signalAt(row, selected, minTier, primaryOnly).sign || "unknown";
     const color = colorBy === "derivation" && category ? category.color
       : undirected ? "var(--dmri)" : (SIGN_COLOR[sign] || "var(--ink-muted)");
@@ -2011,7 +2031,7 @@ function renderWiring() {
     return {
       id: row.id, path: derived ? row : null, source: row.source, target: row.target,
       kind, sign, color, status, shortLabel, detail, strokeWidth: w, opacity: op, undirected,
-      application: label, group: category?.group, tier: `T${tier}`, sourceTier: source,
+      application: label, labels, group: category?.group, tier: `T${tier}`, sourceTier: source,
       dash: edgeDashArray(category?.group, status),
       title: `${ends.join(` ${glyph(kind)} `)} · ${shortLabel} T${tier} · ${label} · Best source ${source} · ${status} · ${undirected ? "no direction or sign implied" : sign} · ${detail}`,
     };
@@ -2023,6 +2043,9 @@ function renderWiring() {
   });
 
   const isMatrix = STATE.views.wiring.mode === "matrix";
+  document.getElementById("wiring-tier-hint").textContent = isMatrix
+    ? "Cell tiers grade connections."
+    : "Line width shows the connection tier. Cards show region source tiers.";
   const caveat = document.getElementById("wiring-caveat");
   const lens = document.getElementById("wiring-species").selectedOptions[0].textContent;
   const suggestion = STATE.views.wiring.scope !== "all" ? "Try All levels under Human applicability by step."
@@ -2033,9 +2056,8 @@ function renderWiring() {
   caveat.innerHTML = !links.length
     ? (circuit === "vision" ? "No connections match these filters. This first pass has T1 reference checks only." : `No connections match. ${suggestion}`)
     : species === "human-derived"
-      ? `<span><strong>Human evidence</strong> ${esc(humanPlateSummary(matches))}</span>
-         <span>${isMatrix ? "Cell tiers grade connections." : "Region tiers grade their sources. Line thickness grades connections."}</span>`
-      : `<span><strong>${esc(lens)}</strong> ${isMatrix ? "Cells show" : "Weight shows"} the connection tier. Structural links (${STRUCTURE}) are unsigned and undirected.</span>`;
+      ? `<span><strong>Human evidence</strong> ${esc(humanPlateSummary(matches))}</span>`
+      : `<span><strong>${esc(lens)}</strong> Structural links (${STRUCTURE}) are unsigned and undirected.</span>`;
 
   const passage = document.getElementById("wiring-passage");
   passage.hidden = circuit !== "vision";
@@ -2270,7 +2292,7 @@ function renderWiringSvg(activeLayout, links, activeNodeSet, wrap) {
     const famCol = FAMILY_COLOR[n.family] || "var(--accent)";
 
     if (isLoop) {
-      const rightTag = tierNum(n.tier) > 0 ? tierShort : (n.uberon ? n.uberon.replace("UBERON:", "UB:") : "");
+      const rightTag = tierNum(n.tier) > 0 ? `Region ${tierShort}` : (n.uberon ? n.uberon.replace("UBERON:", "UB:") : "");
       svgParts.push(`<g class="svg-node ${isSel ? "is-selected" : ""} ${isDim ? "is-dim" : ""}" data-node-id="${esc(n.id)}" tabindex="0" role="button" aria-label="${esc(n.label)} (${esc(n.lamina || "")}, ${esc(n.uberon || "")}) · Region source ${esc(n.tier || "T0")}">
         <rect class="node-card" style="--family:${famCol}" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="7"/>
         <rect x="${n.x + 1}" y="${n.y + 1}" width="4.5" height="${n.h - 2}" rx="2.5" fill="${famCol}"/>
@@ -2285,7 +2307,7 @@ function renderWiringSvg(activeLayout, links, activeNodeSet, wrap) {
         <rect class="node-card" style="--family:${famCol}" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="6"/>
         <rect x="${n.x + 1}" y="${n.y + 1}" width="3.5" height="${n.h - 2}" rx="2" fill="var(--accent)" opacity="0.55"/>
         <text class="node-title-sans" x="${n.x + 11}" y="${n.y + 20}">${esc(shortLbl)}</text>
-        <text class="node-tier" x="${n.x + n.w - 8}" y="${n.y + 20}" text-anchor="end">${esc(tierShort)}</text>
+        <text class="node-tier" x="${n.x + n.w - 8}" y="${n.y + 20}" text-anchor="end">Region ${esc(tierShort)}</text>
       </g>`);
     }
   }
@@ -2295,6 +2317,14 @@ function renderWiringSvg(activeLayout, links, activeNodeSet, wrap) {
   wrap.innerHTML = svgParts.join("");
 
   const svgEl = wrap.querySelector("svg");
+  // Keep the full name and grade on crowded cards. Measure all rows before
+  // updating any text, so the browser can share a single layout pass.
+  const crowded = [...svgEl.querySelectorAll(".node-tier")].filter(tag => {
+    if (!tag.textContent.startsWith("Region ")) return false;
+    const title = tag.parentElement.querySelector(".node-title, .node-title-sans").getBBox();
+    return title.x + title.width + 8 > tag.getBBox().x;
+  });
+  for (const tag of crowded) tag.textContent = tag.textContent.slice("Region ".length);
   const margEl = document.getElementById("wiring-marginalia");
   const defaultMargHtml = '<span class="marginalia-hint">Select a region to highlight its connections. Select a line to inspect the evidence.</span>';
   margEl.innerHTML = defaultMargHtml;
@@ -3247,9 +3277,10 @@ function renderSelectedCloud(candidateVal = null, probeError = null) {
   } else if (candidateVal !== null && Number.isFinite(candidateVal) && candidateVal > 0) {
     const lines = predictions.map(([mc, { person_cloud: cloud }]) => {
       const z = (Math.log(candidateVal) - cloud.mu_log) / cloud.sigma_total_log;
-      const pct = (tCdf(z, cloud.quantile_df) * 100).toFixed(1);
+      const rounded = (tCdf(z, cloud.quantile_df) * 100).toFixed(1);
+      const pct = rounded === "100.0" ? ">P99.9" : rounded === "0.0" ? "<P0.1" : `P${rounded}`;
       probeCentiles.push({ mc, pct });
-      return `<strong>${esc(cleanLabel(mc))}</strong> · <strong>P${esc(pct)}</strong> (t = ${esc(Number(z.toFixed(2)).toFixed(2))}, df = ${esc(cloud.quantile_df)}, median ${esc(fmtNum(cloud.median))})`;
+      return `<strong>${esc(cleanLabel(mc))}</strong> · <strong>${esc(pct)}</strong> (t = ${esc(Number(z.toFixed(2)).toFixed(2))}, df = ${esc(cloud.quantile_df)}, median ${esc(fmtNum(cloud.median))})`;
     });
     probeBox.hidden = false;
     probeBox.innerHTML = `Candidate value <strong class="num">${esc(fmtNum(candidateVal))}</strong> (${esc(cleanLabel(m.laterality || "unstated"))}) · predictions by method<br>${lines.join("<br>")}`;
@@ -3264,11 +3295,18 @@ function renderSelectedCloud(candidateVal = null, probeError = null) {
     const df = sub.k === 1 ? null : curve.quantile_df;
     const q50 = df ? tQuantile(0.75, df) : 0.674489750196;
     const { mu_log: mu, sigma_total_log: sigma, median, interval95: iv95 } = curve;
+    const study = sub.k === 1 && m.studies?.find(s => s.method_class === mc);
+    const centile = probeCentiles.find(p => p.mc === mc);
+    const label = `${df ? "Predicted" : "Fitted"} median ${fmtNum(median)}`
+      + (centile ? ` · Candidate ${centile.pct}` : "")
+      + (study ? ` · Observed mean ${fmtNum(study.mean)}` : "");
+    const model = df ? `Individual prediction (Student t, ${df} df)` : "Lognormal fit to one study · Within-study intervals";
+    const iqrLog = [mu - q50 * sigma, mu + q50 * sigma];
+    const intervals = `Central 95% ${iv95.map(fmtNum).join("–")} · Central 50% ${iqrLog.map(Math.exp).map(fmtNum).join("–")}`;
     return [{
       key: mc,
-      name: cleanLabel(mc),
-      mu, sigma, df, median, iv95,
-      iqrLog: [mu - q50 * sigma, mu + q50 * sigma],
+      name: cleanLabel(mc), label, model, intervals,
+      mu, sigma, df, iqrLog,
       iv95Log: iv95.map(Math.log),
       color: METHOD_PALETTE[i % METHOD_PALETTE.length],
     }];
@@ -3292,7 +3330,8 @@ function renderSelectedCloud(candidateVal = null, probeError = null) {
     }
 
     const railH = cloudCurves.length * 16 + 14;
-    const W = 740, padL = 44, padR = 26, padT = 32, padB = 34 + railH;
+    // Reserve a row per method so nearby peaks and candidate labels cannot obscure the fit.
+    const W = 740, padL = 44, padR = 40, padT = 44 * cloudCurves.length + (candidateVal ? 32 : 0), padB = 46 + railH;
     const plotW = W - padL - padR, plotH = 186;
     const H = padT + plotH + padB;
     const xs = (lx) => padL + ((lx - minL) / Math.max(1e-6, maxL - minL)) * plotW;
@@ -3316,7 +3355,7 @@ function renderSelectedCloud(candidateVal = null, probeError = null) {
     const tickEls = ticks.map((tk) => {
       const tx = xs(tk.log);
       return `<line x1="${tx.toFixed(1)}" y1="${padT}" x2="${tx.toFixed(1)}" y2="${padT + plotH}" stroke="var(--border)" stroke-dasharray="2 4"/>
-        <text x="${tx.toFixed(1)}" y="${H - 18}" text-anchor="middle" font-size="10.5" fill="var(--ink-muted)">${esc(fmtNum(tk.val))}</text>`;
+        <text x="${tx.toFixed(1)}" y="${H - 26}" class="density-tick" text-anchor="middle" font-size="13" fill="var(--ink-muted)">${esc(fmtNum(tk.val))}</text>`;
     });
 
     const paths = curvePts.map((c, idx) => {
@@ -3330,9 +3369,9 @@ function renderSelectedCloud(candidateVal = null, probeError = null) {
         const innerLine = innerPts.map(([lx, pdf], i) => `${i === 0 ? "M" : "L"} ${xs(lx).toFixed(1)} ${ys(pdf).toFixed(1)}`).join(" ");
         innerArea = `<path d="${innerLine} L ${xs(l1).toFixed(1)} ${padT + plotH} L ${xs(l0).toFixed(1)} ${padT + plotH} Z" fill="${c.color}" fill-opacity="0.22"/>`;
       }
-      // Candidate left-tail highlight on primary curve
+      // A single shaded tail would be ambiguous with multiple predictions.
       let tailArea = "";
-      if (c.key === probeCentiles[0]?.mc && candidateVal && candidateVal > 0) {
+      if (probeCentiles.length === 1 && c.key === probeCentiles[0].mc) {
         const lc = Math.log(candidateVal);
         const tailPts = c.pts.filter(([lx]) => lx <= lc);
         if (tailPts.length >= 2) {
@@ -3342,8 +3381,7 @@ function renderSelectedCloud(candidateVal = null, probeError = null) {
       }
       const mx = xs(c.mu);
       const peakY = ys(density(0, c.df) / c.sigma);
-      const lblX = Math.min(W - padR - 155, Math.max(padL + 155, mx));
-      const lblY = Math.max(14, peakY - 8 - (idx % 2) * 12);
+      const lblY = 16 + idx * 44;
 
       // ggdist-style baseline interval rail (95% whisker + 50% IQR thick bar + median dot)
       const ry = padT + plotH + 14 + idx * 16;
@@ -3360,7 +3398,10 @@ function renderSelectedCloud(candidateVal = null, probeError = null) {
         ${tailArea}
         <path d="${fullLine}" fill="none" stroke="${c.color}" stroke-width="2.2"/>
         <line x1="${mx.toFixed(1)}" y1="${peakY.toFixed(1)}" x2="${mx.toFixed(1)}" y2="${padT + plotH}" stroke="${c.color}" stroke-dasharray="3 3" stroke-width="1.15" opacity="0.75"/>
-        <text x="${lblX.toFixed(1)}" y="${lblY.toFixed(1)}" text-anchor="middle" font-size="10.2" font-weight="700" fill="${c.color}">${esc(c.name)} · ${c.df ? "Predicted" : "Sample"} median ${esc(fmtNum(c.median))}</text>
+        <g class="density-caption" text-anchor="middle" fill="${c.color}">
+          <text x="${W / 2}" y="${lblY}" font-size="15" font-weight="700">${esc(c.name)} · ${esc(c.label)}</text>
+          <text x="${W / 2}" y="${lblY + 18}" font-size="13">${esc(c.model)} · ${esc(c.intervals)}</text>
+        </g>
         ${rail}`;
     });
 
@@ -3377,29 +3418,33 @@ function renderSelectedCloud(candidateVal = null, probeError = null) {
       </g>`;
     });
 
-    let probeLine = "";
+    let probeLine = "", probeText = "";
     if (candidateVal && candidateVal > 0) {
       const px = xs(Math.log(candidateVal));
-      const tag = probeCentiles[0] ? `${fmtNum(candidateVal)} (P${probeCentiles[0].pct})` : fmtNum(candidateVal);
+      probeText = `Candidate ${fmtNum(candidateVal)}`;
       probeLine = `<line x1="${px.toFixed(1)}" y1="${padT - 8}" x2="${px.toFixed(1)}" y2="${padT + plotH + railH - 6}" stroke="var(--danger)" stroke-width="2.2"/>
-        <text x="${Math.min(W - 88, Math.max(padL + 72, px)).toFixed(1)}" y="${padT - 12}" text-anchor="middle" font-size="10.8" font-weight="700" fill="var(--danger)">Candidate: ${esc(tag)}</text>`;
+        <text x="${W / 2}" y="${padT - 15}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--danger)">${esc(probeText)}</text>`;
     }
 
-    const legendHtml = curvePts
-      .map((c) => `<span class="legend-item"><span class="legend-swatch" style="background:${c.color};"></span><strong>${esc(c.name)}</strong> (med ${fmtNum(c.median)}, central 95% ${fmtNum(c.iv95[0])}–${fmtNum(c.iv95[1])}, ${c.df ? `prediction, t<sub>df=${esc(c.df)}</sub>` : "within-study illustration"})</span>`)
-      .join("");
+    const key = `${cleanLabel(m.unit)} (log scale) · Filled dots = observed means · Open dots = model medians · Bars = central 95% and 50%`;
+    const description = cloudCurves.map(c => `${c.name} · ${c.label}. ${c.model}. ${c.intervals}.`).join(" ");
+    const legendHtml = cloudCurves.map(c => `<div class="legend-item">
+      <span class="legend-swatch" style="background:${c.color};"></span>
+      <span><strong>${esc(c.name)}</strong> · ${esc(c.label)}<br>${esc(c.model)} · ${esc(c.intervals)}</span>
+    </div>`).join("");
 
-    densEl.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${cloudCurves.some(c => !c.df) ? "Within-study illustration" : "Study estimates"}${canPlace ? " and method-specific predictions" : ""}">
+    densEl.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(pretty)} · Distributions by counting method" aria-describedby="density-description">
+      <desc id="density-description">${esc(description)} ${esc(key)}. ${esc(probeText)}</desc>
       ${tickEls.join("")}
       <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="var(--border-strong)" stroke-width="1.2"/>
       ${paths.join("")}
       ${rugEls.join("")}
       ${probeLine}
-      <text x="${W / 2}" y="${H - 3}" text-anchor="middle" font-size="10.5" fill="var(--ink-muted)">Value (log scale, ${esc(m.unit)}) · baseline rails = central 95% &amp; 50% · dots = primary study means</text>
-    </svg><div style="display:flex;flex-wrap:wrap;gap:0.65rem 1.2rem;margin-top:0.5rem;font-size:0.81rem;">${legendHtml}</div>`;
+      <text class="density-caption" x="${W / 2}" y="${H - 5}" text-anchor="middle" font-size="12" fill="var(--ink-muted)">${esc(key)}</text>
+    </svg><div class="density-legend" aria-hidden="true">${legendHtml}<div>${esc(key)}</div></div>`;
   }
 
-  // 2. Publication REML Forest Plot (method-grouped inverse-variance squares + REML Summary Diamonds + honest k=1 markers)
+  // Forest plot grouped by method. Only eligible summaries get diamonds.
   const forestEl = document.getElementById("cloud-forest-svg");
   const studies = withheld ? m.comparison_studies : (m.studies || []);
   if (!studies.length) {
@@ -3441,42 +3486,43 @@ function renderSelectedCloud(candidateVal = null, probeError = null) {
     }
     studyRows.forEach((r) => { r.wtPct = (r.ivW / (stratumTotalW.get(r.method) || 1)) * 100; });
 
-    // Interleave each method subgroup's studies directly with its subgroup summary (diamond for k>=2; honest point marker for k=1)
+    // Keep the method visible even at k=1. Its sole study already plots the
+    // mean. An open dot elsewhere in this view denotes a model median.
     const displayRows = [];
     const summaryRows = [];
     for (const [mc, sub] of methods) {
-      const grp = studyRows.filter((r) => r.method === mc);
-      if (methods.length > 1 && grp.length) {
-        displayRows.push({ kind: "header", method: mc, label: cleanLabel(mc), k: sub?.k ?? grp.length });
-      }
-      for (const r of grp) displayRows.push({ kind: "study", ...r });
-      if (sub && sub.geometric_mean_of_study_means) {
-        const hasPool = (sub.k || 0) >= 2;
-        const ci = hasPool ? (sub.mean_ci95_hksj || sub.mean_ci95_wald) : null;
-        const pi = sub.k >= 5 && sub.new_study_mean_pi95 ? sub.new_study_mean_pi95 : null;
-        const sRow = {
-          kind: "summary",
-          label: hasPool ? `Geometric mean · ${cleanLabel(mc)} (k=${sub.k})` : `${cleanLabel(mc)} (k=1)`,
-          method: mc,
-          mean: sub.geometric_mean_of_study_means,
-          lo: ci ? ci[0] : sub.geometric_mean_of_study_means,
-          hi: ci ? ci[1] : sub.geometric_mean_of_study_means,
-          hasPool,
-          pi,
-          k: sub.k,
-        };
-        summaryRows.push(sRow);
-        displayRows.push(sRow);
-      }
+      const grp = studyRows.filter(r => r.method === mc);
+      if (!grp.length) continue;
+      const ci = sub?.mean_ci95_hksj || sub?.mean_ci95_wald;
+      const hasPool = !withheld && grp.length >= 2 && sub?.k === grp.length
+        && sub.geometric_mean_of_study_means > 0 && ci?.length === 2;
+      displayRows.push({ kind: "header", method: mc, label: cleanLabel(mc), k: grp.length });
+      for (const r of grp) displayRows.push({ kind: "study", ...r, hasPool });
+      if (!hasPool) continue;
+      const summary = {
+        kind: "summary", label: "Geometric mean", method: mc,
+        mean: sub.geometric_mean_of_study_means, lo: ci[0], hi: ci[1],
+        interval: sub.mean_ci95_hksj ? "HKSJ" : "Wald",
+        pi: sub.k >= 5 ? sub.new_study_mean_pi95 : null,
+      };
+      summaryRows.push(summary);
+      displayRows.push(summary);
     }
 
     const allVals = [
       ...studyRows.flatMap((r) => [r.lo, r.hi]),
-      ...summaryRows.flatMap((r) => [r.mean, ...(r.hasPool ? [r.lo, r.hi] : []), ...(r.pi || [])]),
+      ...summaryRows.flatMap((r) => [r.mean, r.lo, r.hi, ...(r.pi || [])]),
     ].filter((v) => Number.isFinite(v) && v > 0);
     const minL = Math.log(Math.min(...allVals)) - 0.14;
     const maxL = Math.log(Math.max(...allVals)) + 0.14;
 
+    // The SVG travels without the model drawer. Describe the estimates actually drawn.
+    const pooled = summaryRows.length > 0;
+    const poolingNote = withheld ? "Pooling withheld because study samples may overlap."
+      : pooled ? "Diamonds show pooled estimates and 95% confidence intervals by method."
+      : studyRows.length === 1 ? "One included study. No pooled estimate."
+      : "No pooled estimate within any method.";
+    const studyNote = "Squares show study means. Bars show approximate 95% confidence intervals for the means.";
     const W = 580, padL = 168, padR = 128, padT = 24, padB = 34;
     const rowHeight = (row) => (row.kind === "header" ? 20 : 29);
     let curY = padT;
@@ -3498,14 +3544,14 @@ function renderSelectedCloud(candidateVal = null, probeError = null) {
 
     // Reference line ONLY for single-method pools with k >= 2 (never draw an unlabelled mixed-method reference line)
     let refLine = "";
-    if (summaryRows.length === 1 && summaryRows[0].hasPool && summaryRows[0].mean > 0) {
+    if (methods.length === 1 && pooled) {
       const rx = xs(summaryRows[0].mean);
       refLine = `<line x1="${rx.toFixed(1)}" y1="${padT - 4}" x2="${rx.toFixed(1)}" y2="${H - padB}" stroke="var(--ink-muted)" stroke-dasharray="4 3" stroke-width="1.1" opacity="0.65"/>`;
     }
 
     const colHeaders = `<text x="${padL - 8}" y="14" text-anchor="end" font-size="9.5" font-weight="700" fill="var(--ink-muted)">PRIMARY STUDY</text>
       <text x="${W - 64}" y="14" text-anchor="end" font-size="9.5" font-weight="700" fill="var(--ink-muted)">MEAN (n)</text>
-      <text x="${W - 8}" y="14" text-anchor="end" font-size="9.5" font-weight="700" fill="var(--ink-muted)">${withheld ? "" : "WT"}</text>`;
+      <text x="${W - 8}" y="14" text-anchor="end" font-size="9.5" font-weight="700" fill="var(--ink-muted)">${pooled ? "WT" : ""}</text>`;
 
     const bodySvg = placedRows.map((r) => {
       const col = methodColor(r.method);
@@ -3515,24 +3561,16 @@ function renderSelectedCloud(candidateVal = null, probeError = null) {
       }
       if (r.kind === "study") {
         const lbl = r.label.length > 22 ? r.label.slice(0, 20) + "…" : r.label;
-        const sz = withheld ? 6 : Math.max(4.5, Math.min(10.5, 4 + Math.sqrt(r.wtPct) * 0.85));
+        const sz = !r.hasPool ? 6 : Math.max(4.5, Math.min(10.5, 4 + Math.sqrt(r.wtPct) * 0.85));
         const cx = xs(r.mean);
         return `<text x="${padL - 8}" y="${(r.y + 3.5).toFixed(1)}" text-anchor="end" font-size="10.5" fill="var(--ink)">${esc(lbl)}</text>
           <line x1="${xs(r.lo).toFixed(1)}" y1="${r.y.toFixed(1)}" x2="${xs(r.hi).toFixed(1)}" y2="${r.y.toFixed(1)}" stroke="${col}" stroke-width="1.8"/>
-          <rect x="${(cx - sz / 2).toFixed(1)}" y="${(r.y - sz / 2).toFixed(1)}" width="${sz.toFixed(1)}" height="${sz.toFixed(1)}" rx="1" fill="${col}"><title>${esc(r.label)}: ${esc(fmtNum(r.mean))} [95% t-CI ${esc(fmtNum(r.lo))}–${esc(fmtNum(r.hi))}], n=${esc(r.n)}${withheld ? "" : ", wt=" + r.wtPct.toFixed(1) + "%"}</title></rect>
+          <rect x="${(cx - sz / 2).toFixed(1)}" y="${(r.y - sz / 2).toFixed(1)}" width="${sz.toFixed(1)}" height="${sz.toFixed(1)}" rx="1" fill="${col}"><title>${esc(r.label)}: ${esc(fmtNum(r.mean))} [95% t-CI ${esc(fmtNum(r.lo))}–${esc(fmtNum(r.hi))}], n=${esc(r.n)}${!r.hasPool ? "" : ", wt=" + r.wtPct.toFixed(1) + "%"}</title></rect>
           <text x="${W - 64}" y="${(r.y + 3.5).toFixed(1)}" text-anchor="end" font-size="10" fill="var(--ink)" style="font-variant-numeric:tabular-nums;">${esc(fmtNum(r.mean))} (${esc(r.n)})</text>
-          <text x="${W - 8}" y="${(r.y + 3.5).toFixed(1)}" text-anchor="end" font-size="9.8" fill="var(--ink-muted)" style="font-variant-numeric:tabular-nums;">${withheld ? "" : r.wtPct.toFixed(0) + "%"}</text>`;
+          <text x="${W - 8}" y="${(r.y + 3.5).toFixed(1)}" text-anchor="end" font-size="9.8" fill="var(--ink-muted)" style="font-variant-numeric:tabular-nums;">${!r.hasPool ? "" : r.wtPct.toFixed(0) + "%"}</text>`;
       }
-      const lbl = r.label.length > 24 ? r.label.slice(0, 22) + "…" : r.label;
       const xm = xs(r.mean);
       const topRule = `<line x1="${padL - 8}" y1="${(r.y - r.h / 2 + 1).toFixed(1)}" x2="${W - 8}" y2="${(r.y - r.h / 2 + 1).toFixed(1)}" stroke="var(--border)" stroke-dasharray="2 2"/>`;
-      if (!r.hasPool) {
-        return `${topRule}
-          <text x="${padL - 8}" y="${(r.y + 3.5).toFixed(1)}" text-anchor="end" font-size="10" font-weight="700" fill="${col}">${esc(lbl)}</text>
-          <circle cx="${xm.toFixed(1)}" cy="${r.y.toFixed(1)}" r="4.5" fill="var(--surface)" stroke="${col}" stroke-width="2"><title>${esc(r.label)}: ${esc(fmtNum(r.mean))} (k=1 study; no pooled CI or τ²)</title></circle>
-          <text x="${W - 64}" y="${(r.y + 3.5).toFixed(1)}" text-anchor="end" font-size="10" font-weight="700" fill="${col}" style="font-variant-numeric:tabular-nums;">${esc(fmtNum(r.mean))}</text>
-          <text x="${W - 8}" y="${(r.y + 3.5).toFixed(1)}" text-anchor="end" font-size="9.2" fill="var(--ink-muted)">k=1</text>`;
-      }
       const xlo = Math.min(xm - 3.5, xs(r.lo));
       const xhi = Math.max(xm + 3.5, xs(r.hi));
       const diamond = `<polygon points="${xlo.toFixed(1)},${r.y.toFixed(1)} ${xm.toFixed(1)},${(r.y - 6).toFixed(1)} ${xhi.toFixed(1)},${r.y.toFixed(1)} ${xm.toFixed(1)},${(r.y + 6).toFixed(1)}" fill="${col}" fill-opacity="0.28" stroke="${col}" stroke-width="1.8"><title>${esc(r.label)}: ${esc(fmtNum(r.mean))} [95% CI ${esc(fmtNum(r.lo))}–${esc(fmtNum(r.hi))}]${r.pi ? `; 95% PI ${esc(fmtNum(r.pi[0]))}–${esc(fmtNum(r.pi[1]))}` : ""}</title></polygon>`;
@@ -3540,17 +3578,19 @@ function renderSelectedCloud(candidateVal = null, probeError = null) {
         ? `<line x1="${xs(r.pi[0]).toFixed(1)}" y1="${r.y.toFixed(1)}" x2="${xs(r.pi[1]).toFixed(1)}" y2="${r.y.toFixed(1)}" stroke="${col}" stroke-width="1.4" stroke-dasharray="3 2.5"/>`
         : "";
       return `${topRule}
-        <text x="${padL - 8}" y="${(r.y + 3.5).toFixed(1)}" text-anchor="end" font-size="10.2" font-weight="700" fill="${col}">${esc(lbl)}</text>
+        <text x="${padL - 8}" y="${(r.y + 3.5).toFixed(1)}" text-anchor="end" font-size="10.2" font-weight="700" fill="${col}">${esc(r.label)}</text>
         ${piBar}${diamond}
         <text x="${W - 64}" y="${(r.y + 3.5).toFixed(1)}" text-anchor="end" font-size="10" font-weight="700" fill="${col}" style="font-variant-numeric:tabular-nums;">${esc(fmtNum(r.mean))}</text>
-        <text x="${W - 8}" y="${(r.y + 3.5).toFixed(1)}" text-anchor="end" font-size="9.2" fill="var(--ink-muted)">${r.pi ? "CI+PI" : "HKSJ"}</text>`;
+        <text x="${W - 8}" y="${(r.y + 3.5).toFixed(1)}" text-anchor="end" font-size="9.2" fill="var(--ink-muted)">${r.pi ? "CI+PI" : r.interval}</text>`;
     });
 
-    forestEl.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Study means and intervals grouped by method">
+    forestEl.innerHTML = `<svg viewBox="0 0 ${W} ${H + 32}" role="img" aria-label="Study means and intervals grouped by method. ${esc(studyNote)} ${esc(poolingNote)}">
       ${colHeaders}
       ${tickSvg.join("")}
       ${refLine}
       ${bodySvg.join("")}
+      <text x="8" y="${H + 7}" font-size="10.5" fill="var(--ink-muted)">${esc(studyNote)}</text>
+      <text x="8" y="${H + 23}" font-size="10.5" fill="var(--ink)">${esc(poolingNote)}</text>
     </svg>`;
   }
 
@@ -3733,7 +3773,7 @@ function runBrowserTrace() {
     any: "Choose T0 or T1 to include proposals. A structural step leaves direction open.",
     directed: "Each step requires a supported direction at T2 or higher. Human inferences also require equivalent mappings at both ends.",
     structural: "Each step requires a supported undirected observation at T2 or higher. Start and end specify the search order.",
-  }[mode] + (derived ? " The applicability filter covers the pair across all studies, even when only structure qualifies for this step."
+  }[mode] + (derived ? " The applicability filter uses each displayed step. The pair assessment also considers cross-species mapping across studies."
     : species === "NCBITaxon:9606" ? " The human tag can refer to a molecule expressed in another species’ cells." : "");
   const out = document.getElementById("tracer-results");
   const { phase, found } = tracePaths(routeSteps(ATLAS, view), view);
@@ -3813,8 +3853,8 @@ function runBrowserTrace() {
     const status = weakest(p);
     const rodIndex = p.nodes.indexOf(RETINAL_PATH[0]);
     const retinal = rodIndex >= 0 && RETINAL_PATH.every((id, i) => p.nodes[rodIndex + i] === id);
-    const scopeText = [...new Set(p.hops.map(h => directionLabel(h.human_direction) ||
-      (derived ? scopeLabel(h.row, h) : speciesName(h.row.species))))].join(" · ");
+    const scopeText = [...new Set(p.hops.map(h => derived ? scopeLabels(h.row, h).join(" · ")
+      : directionLabel(h.human_direction) || speciesName(h.row.species)))].join(" · ");
     const limited = derived && p.hops.some(h => application(h.row, h).group !== "mapped");
     const undirected = p.hops.some(h => h.kind === "structural");
     const effectNote = p.mixedSpecies ? "Individual signs cannot predict an effect across species"
@@ -3830,7 +3870,7 @@ function runBrowserTrace() {
       const h = p.hops[i];
       if (!h) return nodeBtn;
       const sign = h.kind === "structural" ? "structure only" : h.sign || "sign unknown";
-      const detail = relationScopeText(h.row) || directionLabel(h.human_direction) || (!derived ? cleanLabel(h.row.relation)
+      const detail = combinedRegion(h.row, h) || relationScopeText(h.row) || directionLabel(h.human_direction) || (!derived ? cleanLabel(h.row.relation)
         : h.kind === "structural" && h.tier >= 2 ? "Human structure only" : application(h.row).label);
       const note = reviewNote(h.row.assertions);
       return `${nodeBtn} <button type="button" class="hop-pill" data-inspect="${esc(h.id)}" data-link-kind="${h.kind}">
@@ -4145,7 +4185,7 @@ async function boot() {
   document.getElementById("cloud-export-forest").addEventListener("click", () => {
     const svgEl = document.querySelector("#cloud-forest-svg svg");
     const slug = (STATE.views.clouds.cloud || "value-cloud").replaceAll(".", "-");
-    exportSvgElement(svgEl, `brain-map-${slug}-forest.svg`, `REML Forest Plot · ${STATE.views.clouds.cloud || ""}`);
+    exportSvgElement(svgEl, `brain-map-${slug}-forest.svg`, `Study means · ${STATE.views.clouds.cloud || ""}`);
   });
 
   const probe = document.getElementById("cloud-probe-input");

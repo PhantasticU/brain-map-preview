@@ -1,6 +1,6 @@
 # brain-map preview
 
-Welcome to the private preview of **brain-map**, an AI-assisted atlas of brain circuits and the evidence behind them. This is a frozen copy of edition `d00ab30`. Five minutes and a sentence or two are enough to help.
+Welcome to the private preview of **brain-map**, an AI-assisted atlas of brain circuits and the evidence behind them. This is a frozen copy of edition `28a59f9`. Five minutes and a sentence or two are enough to help.
 
 **Assigned an independent source reading?** Check with the person who invited you before opening the preview. The atlas contains earlier interpretations.
 
@@ -16,7 +16,7 @@ cd brain-map-preview
 python3 -m http.server 8000 --bind 127.0.0.1 --directory site
 ```
 
-Leave that terminal open and visit [the welcome page](http://127.0.0.1:8000/welcome/). Check that **Atlas revision** in the footer matches the invited edition (`d00ab30`) before exploring.
+Leave that terminal open and visit [the welcome page](http://127.0.0.1:8000/welcome/). Check that **Atlas revision** in the footer matches the invited edition (`28a59f9`) before exploring.
 
 **Returning with a local copy?** Run just the last line from its root and check the same footer against your invitation. If it differs, press **Ctrl+C** and clone into a fresh folder using the steps above. Keep earlier notes with their original edition.
 
