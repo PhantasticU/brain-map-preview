@@ -1,6 +1,6 @@
 # Exploring the data after your first visit
 
-Use the local file `site/data/atlas.json` from edition `28a59f9`. Keep it within the invited group. The browser and this file present the same evidence. Comparing them checks consistency and gives no independent reading of a paper.
+Use the local file `site/data/atlas.json` from edition `28a59f9`. The browser and this file present the same evidence. Comparing them checks consistency and gives no independent reading of a paper.
 
 ## From a link to a citation
 

@@ -4,8 +4,8 @@ about: Suggest one change or explain why a claim, label or interaction should st
 ---
 
 <!--
-Other guests can see this issue and your account. Send first impressions privately
-before discussion. Share one agreed suggestion only. Omit names, personal data,
+This issue and your account will be public. Keep individual first impressions private.
+Share one suggestion only. Omit names, personal data,
 credentials, private links, unpublished material and attachments.
 -->
 

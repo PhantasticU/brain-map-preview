@@ -1,0 +1,10 @@
+Please give the brain-map preview an independent first look.
+https://github.com/PhantasticU/brain-map-preview
+
+Read AGENTS.md and use the README to open the atlas locally. If you cannot run a browser, use the data-only route in AGENTS.md.
+
+Start anywhere. Before reading examples or other feedback, write down what you think the atlas says and where you first hesitated. Then check one claim or interaction closely. Try to disprove your first interpretation.
+
+Return a short private note to me with the atlas revision, a link fragment or record ID, what you checked, what remains uncertain, and one change you recommend or one thing worth keeping. Label AI work separately from any human checks.
+
+Please leave the repository unchanged and don't post anything publicly.

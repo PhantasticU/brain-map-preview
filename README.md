@@ -1,14 +1,14 @@
 # brain-map preview
 
-Welcome to the private preview of **brain-map**, an AI-assisted atlas of brain circuits and the evidence behind them. This is a frozen copy of edition `28a59f9`. Five minutes and a sentence or two are enough to help.
+Explore brain circuits and trace individual claims back to their evidence. This public preview is a snapshot of the AI-assisted atlas at revision `28a59f9`. No GitHub account is needed to download or run it.
 
-**Assigned an independent source reading?** Check with the person who invited you before opening the preview. The atlas contains earlier interpretations.
+**Sending an agent?** Give it [this short handoff](brain-map-agent-handoff.txt). **Agents start with [AGENTS.md](AGENTS.md)** for a browser or data-only review. One concrete observation is enough.
 
-**Using an agent?** Give it a local clone with [AGENTS.md](AGENTS.md). Ask for its own first impressions before sharing your interpretation. The [data file](site/data/atlas.json) is available for a deeper look afterwards.
+If you have been assigned a blind source reading, check with your organiser before opening the atlas or its data. Both contain prior interpretations.
 
 ## Open the atlas locally
 
-After accepting your invitation, open a terminal with Git, GitHub access and Python 3. Run these commands in a folder that has no previous copy of the preview.
+With Git and Python 3 installed, start in a folder without an existing copy.
 
 ```sh
 git clone https://github.com/PhantasticU/brain-map-preview.git
@@ -16,23 +16,17 @@ cd brain-map-preview
 python3 -m http.server 8000 --bind 127.0.0.1 --directory site
 ```
 
-Leave that terminal open and visit [the welcome page](http://127.0.0.1:8000/welcome/). Check that **Atlas revision** in the footer matches the invited edition (`28a59f9`) before exploring.
+You can also [download the ZIP](https://github.com/PhantasticU/brain-map-preview/archive/refs/heads/main.zip), unzip it, open a terminal in the extracted folder and run just the last command.
 
-**Returning with a local copy?** Run just the last line from its root and check the same footer against your invitation. If it differs, press **Ctrl+C** and clone into a fresh folder using the steps above. Keep earlier notes with their original edition.
+Leave the terminal open and visit [the welcome page](http://127.0.0.1:8000/welcome/). Check the **Atlas revision** in the footer when comparing copies. To finish, close the preview tabs and press **Ctrl+C** in the terminal.
 
-Use a trusted computer. Keep the preview within the invited group. Don’t publish it, forward the port or share the clone. If an agent’s GitHub integration cannot see the repository, point it at your local clone. Keep your sign-in details private. When finished, close the tabs and press **Ctrl+C** in the terminal.
+## Give feedback
 
-## Start on your own
+Choose **Open the atlas**. What would you show a colleague? Record what you think it says and where you first hesitated before reading issues, following examples or comparing notes.
 
-Choose **Open the atlas** and explore whatever catches your eye. What would you show a colleague? Write down what you think it says and where you first hesitated. Reply privately to the person who invited you before opening the guided example, reading issues or comparing notes. If you’re helping someone else explore, let them answer in their own words.
+After that, try the guided example, [team guide](http://127.0.0.1:8000/team/) or [data walkthrough](EXPLORING.md). Distinguish what a study observed from what it establishes about humans. Preview feedback and AI readings carry no formal human review credit.
 
-## After everyone has replied
-
-The [team guide](http://127.0.0.1:8000/team/) and the optional example on the welcome page are good next stops. Agents can now use the [worked example](EXPLORING.md) to inspect the data. Keep the study’s findings separate from what they tell us about humans. Preview feedback and AI readings carry no formal human review credit.
-
-If you’d like to contribute, pick **one** thing to change or keep and explain why. See [CONTRIBUTING.md](CONTRIBUTING.md) for the team workflow. You can reply privately or use this repository’s Issues for a shared proposal. Everyone with repository access can see the issue and the account that posts it. Use only non-sensitive search terms. Keep sensitive concerns and credit preferences in private replies. **Suggest a change** prepares a draft on your device and sends nothing.
-
-Please retain the [source credits and licences](http://127.0.0.1:8000/credits/). Ask before sharing, quoting or naming anyone who gave feedback.
+Send a private note to the person who asked for the review, or follow [CONTRIBUTING.md](CONTRIBUTING.md) to suggest a change. **GitHub issues and the posting account are public.** Keep personal information, first impressions and unpublished material private. The **Suggest a change** tool only prepares a local draft.
 
 ## About this snapshot
 

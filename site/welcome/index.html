@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <meta name="referrer" content="same-origin">
-  <title>Private preview · brain-map</title>
+  <title>Public preview · brain-map</title>
   <link rel="stylesheet" href="guide.css">
   <script src="guide.js" defer></script>
 </head>
@@ -32,7 +32,7 @@
   </header>
 
   <main>
-    <p class="eyebrow">Private preview · 5 minutes</p>
+    <p class="eyebrow">Public preview · 5 minutes</p>
     <h1>What would you show a colleague?</h1>
     <p>Explore this early, AI-assisted evidence atlas. Start anywhere. Find one thing that
       catches your attention and explain it in your own words. Where did you hesitate?</p>
@@ -40,9 +40,8 @@
       <a class="button primary" href="/" target="_blank" rel="noopener noreferrer">Open the atlas <span aria-hidden="true">↗</span></a>
       <small>Opens in a new tab</small>
     </div>
-    <p>Reply privately to the person who invited you before comparing notes.
-      A sentence or two is enough. Please keep the preview within the invited group.
-      Close all preview tabs when you finish.</p>
+    <p>Write down your first impression before comparing notes. A sentence or two is enough.
+      If someone asked you to review the atlas, reply to them privately.</p>
 
     <details>
       <summary>Try a guided example <small>10 minutes</small></summary>
@@ -56,10 +55,10 @@
       <summary>Suggest a change <small>Optional</small></summary>
       <p>Pick one sentence or interaction. In your reply, include the atlas view, what you saw,
         what you’d change and why. A reason to keep the current wording helps too.</p>
-      <p>You can use plain text or prepare a proposal below. Leave out personal data, private
+      <p>You can use plain text or prepare a proposal below. For a public suggestion, see the <a href="https://github.com/PhantasticU/brain-map-preview/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">contribution guide</a>. Leave out personal data, private
         links and unpublished material. A maintainer will check suggestions before any change.
         Feedback carries no formal review credit.</p>
-      <noscript>The proposal tool needs JavaScript. You can still reply directly.</noscript>
+      <noscript>The proposal tool needs JavaScript. You can still write your own feedback.</noscript>
       <fieldset id="draft" data-snapshot="9db1f1670eb02603e59e989d38229a674a758e552e8dd404fff26cb412d4c7a3" data-revision="28a59f9" data-keys="{&quot;clouds&quot;: [&quot;side&quot;, &quot;cells&quot;, &quot;cloud&quot;], &quot;ledger&quot;: [&quot;status&quot;, &quot;tier&quot;, &quot;evidence&quot;, &quot;depth&quot;, &quot;access&quot;, &quot;page&quot;], &quot;research&quot;: [&quot;question&quot;, &quot;assume&quot;, &quot;origin&quot;, &quot;check&quot;], &quot;systems&quot;: [&quot;system&quot;, &quot;eye&quot;, &quot;field&quot;, &quot;clock&quot;, &quot;compare&quot;, &quot;level&quot;, &quot;model&quot;, &quot;domain&quot;, &quot;age&quot;, &quot;design&quot;, &quot;sex&quot;, &quot;turn&quot;, &quot;lit&quot;, &quot;band&quot;, &quot;state&quot;, &quot;odor&quot;, &quot;stimulus&quot;, &quot;animal&quot;, &quot;trial&quot;, &quot;holdout&quot;, &quot;anchor&quot;, &quot;population&quot;], &quot;telemetry&quot;: [], &quot;tracer&quot;: [&quot;src&quot;, &quot;tgt&quot;, &quot;species&quot;, &quot;hops&quot;, &quot;tier&quot;, &quot;mode&quot;, &quot;primary&quot;, &quot;scope&quot;], &quot;wiring&quot;: [&quot;circuit&quot;, &quot;species&quot;, &quot;color&quot;, &quot;tier&quot;, &quot;primary&quot;, &quot;hide&quot;, &quot;scope&quot;, &quot;node&quot;, &quot;mode&quot;, &quot;zoom&quot;, &quot;axis&quot;, &quot;row&quot;, &quot;col&quot;]}" spellcheck="false" hidden>
         <legend>Prepare one proposal</legend>
         <p class="hint">Use up to 1,200 characters per answer. This tool sends nothing and saves no
@@ -102,13 +101,13 @@
           <option value="private">Keep my name private</option>
           <option value="ask">Ask me about credit</option>
         </select>
-        <p class="hint">Neither option gives permission to publish or quote your reply.</p>
+        <p class="hint">This preference applies to private replies. GitHub issues and posting accounts are public.</p>
 
         <div class="actions">
           <button type="button" class="primary" id="copy">Copy reply</button>
           <button type="button" id="download">Download JSON</button>
         </div>
-        <p role="status" id="status">Send the text or file privately in your reply to the invitation.</p>
+        <p role="status" id="status">Keep your draft local or share it privately. For public feedback, follow the contribution guide in the repository.</p>
         <div id="manual" hidden>
           <label for="reply">Copy this text manually</label>
           <textarea id="reply" rows="8" autocomplete="off" readonly></textarea>
