@@ -1,6 +1,6 @@
 // One catalogue for direct navigation and inspection. Index once per bundle so a
 // keystroke never walks study metadata or re-reads the source titles.
-import { cleanLabel, esc, reviewNote, speciesName, MYELIN_MARKERS, relationScopeText } from "./labels.js";
+import { cleanLabel, esc, reviewNote, reviewSummary, speciesName, speciesBasis, MYELIN_MARKERS, relationScopeText } from "./labels.js";
 import { directionLabel, edgeGlyph, humanDirection } from "./matrix.js";
 import { browseGroups as groups, tracePreset } from "./state.js";
 
@@ -102,7 +102,8 @@ export function catalogue({ atlas, assertions }, assayScope) {
     const boundary = directionLimits.has(a.id)
       ? ` · ${directionLimits.get(a.id)}`
       : a.context_only ? " · context only" : "";
-    add(a.text, `Claim · ${speciesName(a.species)} · source ${a.tier}${boundary}${caution([a])}`, [],
+    const basis = a.species_basis === "not_stated" ? ` · ${speciesBasis(a)}` : "";
+    add(a.text, `Claim · ${speciesName(a.species)}${basis} · source ${a.tier}${boundary} · ${reviewSummary(a)}${caution([a])}`, [],
       { id: a.id, kind: "claim", owner: a._itemId });
   }
   return records;

@@ -1,5 +1,5 @@
 // A linked reading of existing observations. No new graph edges or cross-study predictions.
-import { esc } from "./labels.js";
+import { esc, speciesBasis } from "./labels.js";
 import { externalLink, doiUrl, pubmedUrl } from "./links.js";
 import { pupilDrawing } from "./pupil.js";
 import { routeCaveat } from "./studies.js";
@@ -294,7 +294,7 @@ function compareStudies(study, atlas, assays, claims, source, reviewLinks) {
     const evidence = claims.get(target);
     const label = papers[0].label;
     const context = evidence.context_only ? " · Context only for this connection" : "";
-    const scope = evidence.species_basis === "not_stated" ? " · Species unspecified in source" : "";
+    const scope = evidence.species_basis === "not_stated" ? ` · ${esc(speciesBasis(evidence))}` : "";
     return `<li><h4>${esc(label)}${context}${scope}</h4>
       <p>${esc(evidence.text)}</p>
       ${papers.map(row => paperReading(row, atlas, evidence)).join("")}

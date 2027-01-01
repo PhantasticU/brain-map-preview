@@ -86,9 +86,60 @@ export const MYELIN_MARKERS = {
   isolated_volume: "Isolated myelin volume", stain_comparison: "Stain intensity and MRI maps"
 };
 
+// Credited providers and depth come from the tier calculation. Counting all
+// readers here would include excluded votes and lower grades on other papers.
+export function reviewSummary(a) {
+  const providers = a.providers || [];
+  const known = providers.filter(p => !p.startsWith("unknown")).length;
+  const scope = [];
+  const depths = providers.map(p => a.provider_depths?.[p]);
+  const complete = known && known === providers.length &&
+    depths.every(d => d === "full_text" || d === "abstract_only");
+  if (complete) {
+    for (const depth of ["full_text", "abstract_only"]) {
+      const count = depths.filter(d => d === depth).length;
+      if (!count) continue;
+      const label = count > 1 ? `${count} AI providers` :
+        a.tier === "T3-blind" && known === 1 ? "Same AI provider" : "1 AI provider";
+      scope.push(`${cleanLabel(depth)} · ${label}`);
+    }
+  } else {
+    if (a.read_depth) scope.push(`Best depth · ${cleanLabel(a.read_depth)}`);
+    if (providers.length) scope.push("Provider coverage incomplete");
+  }
+  const proof = { bound: "Passage receipts", mixed: "Some passage receipts", legacy: "No passage receipts" };
+  if (proof[a.receipt_status]) scope.push(proof[a.receipt_status]);
+  scope.push(a.expert_reviewed ? "Human approval recorded" : "No recorded human approval");
+  return scope.join(" · ");
+}
+
+export function readingDepth(c) {
+  const depths = [...new Set((c.readers || []).map(r => r.source_read || "unknown"))];
+  return depths.map(cleanLabel).join(" / ");
+}
+
+// A species decision belongs to one claim. The same paper can provide
+// explicit species support for another claim.
+export function speciesBasis(a) {
+  if (!a.species_basis) return "Species basis unrecorded";
+  if (a.species_basis !== "not_stated") return cleanLabel(a.species_basis);
+  const match = a.taxon_scope === "exact" ? "Matches parent record · " : "";
+  return match + "Atlas scope only for this claim";
+}
+
+export function assessmentLabel(c) {
+  if (c.support !== "does_not_support") return "";
+  if (c.assessment === "cited_figure_unread") return "Cited figure unassessed";
+  if (c.assessment === "counterevidence") return "Counterevidence to this claim";
+  return "Support for the full claim not found in this reading";
+}
+
 // A caution belongs to a citation, even when the enclosing claim is supported.
-export function citationCautions(c) {
+export function citationCautions(c, { includeAssessment = true } = {}) {
   const warnings = [];
+  if (includeAssessment && c.support === "does_not_support" && c.assessment !== "cited_figure_unread") {
+    warnings.push(c.assessment === "counterevidence" ? "Conflicting evidence" : "Check reading scope");
+  }
   if (c.readers?.some(r => r.support_withheld)) warnings.push("Credit limited");
   if (c.reassessment_requested) warnings.push("Formal reassessment requested");
   return warnings;

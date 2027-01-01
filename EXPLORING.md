@@ -1,13 +1,15 @@
 # Exploring the data after your first visit
 
-Use the local file `site/data/atlas.json` from edition `28a59f9`. The browser and this file present the same evidence. Comparing them checks consistency and gives no independent reading of a paper.
+Use the local file `site/data/atlas.json` from edition `1a84663`. The browser and this file present the same evidence. Comparing them checks consistency and gives no independent reading of a paper.
 
 ## From a link to a citation
 
 1. Start at the `inspect` value in a copied link. Decode it once. A claim ends in a suffix such as `#a1`, encoded as `%23a1`.
 2. A pathway ID starting with `hp-` identifies a record in `derived_human_pathways`. Check its direction flags and human applicability. Follow each study’s `edge_id` in the relevant list, such as `direct_human_structural`, to `edges`. Source and target order alone cannot establish direction.
 3. For claims, look under `assertions` in `nodes`, `edges`, `values` and `assays`. Some records have only parent citations. An empty parent `verification.citations` can coexist with citations on individual claims.
-4. Read **each** citation’s `support` and `locator`, then look up `ref` in `references`. A citation can qualify only part of a claim. A missing field is not a negative result.
+4. Check each citation’s `locator` and each reader’s `source_read`. Look up `ref` in `references`. A locator tells you where to look. It does not tell you what the readers saw.
+5. `support` preserves the recorded resolution. For `does_not_support`, check `assessment`. An unread figure (`cited_figure_unread`) leaves the question open. A reading without sufficient support (`support_not_found`) need not contradict the claim. Only `counterevidence` flags an explicitly checked conflict.
+6. On claims, `providers`, `read_depth` and `receipt_status` describe credited support at the best tier. Check `provider_depths` for each provider. The deepest reading may belong to only some of them. T3-blind can mean two models from one provider reading only the abstract. A legacy reading lacks a bound passage receipt. Only `expert_reviewed: true` records formal human approval.
 
 ## Worked example
 
@@ -25,7 +27,8 @@ for claim in edge.get("assertions", []):
     print(claim["id"], claim["text"], claim["tier"])
     for cite in claim.get("citations", []):
         ref = atlas["references"][cite["ref"]]
-        print(cite["support"], cite["locator"], ref["title"])
+        print(cite["support"], cite.get("assessment"), cite["locator"], ref["title"])
+        print([reader.get("source_read") for reader in cite.get("readers", [])])
 PY
 ```
 
@@ -37,7 +40,7 @@ The compact file stores common defaults once. For each citation, use its own `me
 
 ## What does an exact match mean?
 
-`endpoint_scope` compares the taxon on an edge with the taxa listed for each endpoint. `exact` means the taxon appears in that list. `unstated` means the node does not list taxa. Separately, `taxon_scope` compares the assertion with its parent record.
+`endpoint_scope` compares the taxon on an edge with the taxa listed for each endpoint. `exact` means the taxon appears in that list. `unstated` means the node does not list taxa. Separately, `taxon_scope` compares the assertion with its parent record. A claim and its parent can both say “mammals” (`exact`) even when that tag is only the atlas’s intended scope (`species_basis: not_stated`). This decision concerns the specific claim. The paper may name a species elsewhere, including in its title.
 
 Check the anatomical boundaries in the claim even for an exact species match. For example, find the assertion citing `jacob2022`. The graph uses a CA3 node, but the study measured CA3/4 together. The edge’s `anatomical_limit` identifies the affected claim. A separate CA3 result cannot be recovered from that combined region. Absence of this flag does not establish a precise match.
 

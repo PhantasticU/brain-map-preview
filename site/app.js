@@ -3,7 +3,7 @@
 // Cajal-inspired cyclic hippocampal loop, Hippocampome-style adjacency matrix,
 // Student-t slab-and-interval Value Clouds with REML forest diamonds, and standalone SVG export.
 
-import { citationCautions, reviewNote, cleanLabel, esc, speciesName, relationScopeText, SPECIES_LABEL, MYELIN_MARKERS } from "./labels.js";
+import { assessmentLabel, readingDepth, reviewSummary, citationCautions, reviewNote, cleanLabel, esc, speciesName, speciesBasis, relationScopeText, SPECIES_LABEL, MYELIN_MARKERS } from "./labels.js";
 import { externalLink, safeUrl, doiUrl, pubmedUrl } from "./links.js";
 import { setupHistory } from "./history.js";
 import { studyProfile, sourceSummary, verificationSummary } from "./studies.js";
@@ -19,7 +19,7 @@ import { painPanel, painContext } from "./pain.js";
 import { renderLight } from "./light.js";
 import { pupilPanel, pupilContext } from "./pupil.js";
 import { olfactionPanel, odorContext } from "./olfaction.js";
-import { fieldsFor, createModel, initialState, transition, linkFor, systemView, studySample, ledgerClaimLink, ledgerQuery, ledgerView, PAGE_SIZE } from "./state.js";
+import { fieldsFor, createModel, initialState, transition, linkFor, systemView, studySample, ledgerClaimLink, ledgerQuery, ledgerDepth, ledgerView, matchingCitations, PAGE_SIZE } from "./state.js";
 
 function routeLabel({ kind, tier }) {
   if (kind === "structural") return tier < 2 ? "Candidate structure" : "Structure";
@@ -146,9 +146,9 @@ function sourceMeaning(tier) {
   if (tier === "T4-expert") return "Blind agreement with expert approval.";
   return [
     "No verified source grade.",
-    "Reference identity checked. Insufficient support for the claim.",
+    "Reference identity checked. Claim support remains unresolved.",
     "At least one eligible reader supports the claim.",
-    "At least two models agreed in a blind review.",
+    "At least two AI models agreed in blind mode. They can share a provider and read only an abstract.",
     "Full-text agreement across AI providers or expert approval after blind agreement.",
   ][tierNum(tier)] || "";
 }
@@ -733,7 +733,8 @@ function dispatch(action) {
   if (initial || inspect !== previous.inspect || tab !== previous.tab) {
     document.getElementById("ledger-claim-share").hidden = !ledgerClaimLink(MODEL, STATE);
   }
-  if (inspect && (inspect !== previous.inspect || ledgerQuery(STATE) !== ledgerQuery(previous))) {
+  if (inspect && (inspect !== previous.inspect || ledgerQuery(STATE) !== ledgerQuery(previous) ||
+      ledgerDepth(STATE) !== ledgerDepth(previous))) {
     renderInspector(inspect);
   }
   if (previous.copy !== STATE.copy) {
@@ -1207,7 +1208,7 @@ function questionSources(q) {
         <button type="button" class="entity-chip" data-inspect="${esc(s.target)}">${observation ? "Inspect count" : "Inspect original claim"}</button></article>`;
     }).join("");
     return `<div class="source-group" data-target="${esc(id)}">
-      <div class="proof-row">${grade}${sources.length > 1 ? `<small>${sources.length} citations</small>` : ""}</div>
+      <div class="proof-row">${grade}${claim ? `<small>${esc(reviewSummary(claim))}</small>` : ""}${sources.length > 1 ? `<small>${sources.length} citations</small>` : ""}</div>
       ${claim ? `<div class="source-claim">${claimText(claim)}</div>` : ""}
       ${structural ? `<strong>${esc(subject)} · direction unresolved by this evidence</strong>` : ""}
       ${rows}</div>`;
@@ -1220,28 +1221,31 @@ function isStructuralClaim(a) {
 
 // A recorded verdict, reader disagreement and any outstanding review are separate facts.
 function citationStatus(c, scope) {
-  const warnings = citationCautions(c);
+  const warnings = citationCautions(c, { includeAssessment: false });
   const labels = {
     supports: `Supports ${scope}`,
     partial: `Partial support for ${scope}`,
-    does_not_support: `Does not support ${scope}`,
+    does_not_support: assessmentLabel(c),
     cannot_assess: "Cannot assess", pending: "Formal review pending",
   };
-  const cls = warnings.length ? "warn" :
-    ({supports: "ok", partial: "warn", does_not_support: "danger"})[c.support] || "neutral";
+  const cls = c.assessment === "counterevidence" ? "danger" : warnings.length || c.support === "does_not_support" ? "warn" :
+    ({supports: "ok", partial: "warn"})[c.support] || "neutral";
   const verdict = labels[c.support] || cleanLabel(c.support || "unknown");
-  return `<span class="pill pill-${cls}">${warnings.length ? "Recorded verdict · " : ""}${esc(verdict)}</span>
+  const depth = readingDepth(c);
+  const flagged = c.support === "does_not_support";
+  return `<span class="pill pill-${cls}">${warnings.length && !flagged ? "Recorded verdict · " : ""}${esc(verdict)}</span>
+    ${depth ? `<small class="reading-depth">Read · ${esc(depth)}</small>` : ""}
     ${warnings.map(note => `<span class="pill pill-warn">${esc(note)}</span>`).join("")}`;
 }
 
 function citationVerdict(c, structural, mapping = false) {
   const scope = structural ? "the structural link" : mapping ? "this mapping" : "this claim";
-  const readings = (c.readers || []).map(r => r.verdict);
+  const readings = (c.readers || []).map(r => r.verdict === "does_not_support" ? "no_support_found" : r.verdict);
   const split = new Set(readings).size > 1;
   const readerType = c.readers?.every(r => r.model) ? "AI readings" : "Readings";
   const detail = split ? readings.map(cleanLabel).join(" / ")
     : readings.length > 1 ? `${readings.length} × ${cleanLabel(readings[0])}` : "";
-  return `<div class="citation-verdict" data-ref="${esc(c.ref)}" data-verdict="${esc(c.support)}">
+  return `<div class="citation-verdict" data-ref="${esc(c.ref)}" data-verdict="${esc(c.assessment || c.support)}">
     ${citationStatus(c, scope)}
     ${detail ? `<small>${readerType} · ${esc(detail)}</small>` : ""}
   </div>`;
@@ -1249,7 +1253,7 @@ function citationVerdict(c, structural, mapping = false) {
 
 function ledgerCitations(a, query, inspector = false) {
   const citations = a.citations || [];
-  const hits = query ? citations.filter(c => c.ref.toLowerCase().includes(query)) : [];
+  const hits = matchingCitations(a, query, ledgerDepth(STATE));
   if (inspector && (citations.length < 2 || !hits.length)) return "";
   // Never hide open reviews behind the query or the button for other citations.
   const flagged = citations.filter(c => !hits.includes(c) && citationCautions(c).length);
@@ -1670,16 +1674,16 @@ function renderInspector(id) {
     kindEl.textContent = "Species mapping";
     titleEl.textContent = `${cleanLabel(hom.object.label)} · ${speciesName(hom.subject_species)} to human`;
     bodyEl.innerHTML = `${relatedResearch(id)}<p class="proof-row">${tierPill(hom.verification.tier)} ${statusPill(hom.status)}</p>
-      <p class="card-sub">Mapping source · ${sourceMeaning(hom.verification.tier)}</p>
+      <p class="card-sub">Mapping source · ${sourceMeaning(hom.verification.tier)} ${esc(reviewSummary(hom.verification))}</p>
       ${mappingSummary(hom)}
       <p>Proposed correspondence <strong>${esc(hom.correspondence)}</strong> · ${esc(hom.basis.map(cleanLabel).join(", "))}</p>
       ${hom.note ? `<p><strong>Original proposal</strong> · ${esc(hom.note)}</p>` : ""}
-      ${hom.verification.has_dissent ? '<p class="banner banner-warn">Readers flagged conflicting evidence.</p>' : ""}
+      ${hom.verification.has_dissent ? '<p class="banner banner-warn">At least one reader recorded a reservation.</p>' : ""}
       ${(hom.citations || []).map(c => `<article class="assertion-card">${refLink(c.ref)}
         <p>${citationStatus(c, "this mapping")} ${citationLabel(c)} · ${esc(c.locator || "")}</p>
         ${citationMethods(c)}
         ${localReview?.recheckNote(c) || ""}
-        ${(c.readers || []).map(r => `<div class="reader-box"><strong>${esc(r.model_id)}</strong> · ${esc(cleanLabel(r.verdict))} ${excludedVote(r)}
+        ${(c.readers || []).map(r => `<div class="reader-box"><strong>${esc(r.model_id)}</strong> · ${esc(cleanLabel(r.verdict))} · ${esc(cleanLabel(r.source_read))} ${excludedVote(r)}
           ${readerMethods(r)}
           ${r.evidence ? `<p>${esc(r.evidence)}</p>` : ""}</div>`).join("")}</article>`).join("")}`;
     bindInspectButtons(bodyEl);
@@ -1822,12 +1826,15 @@ function renderInspector(id) {
     const children = ATLAS.nodes.filter(n => n.parent === item.id);
     if (children.length) parts.push(`<div class="proof-row"><strong>Explore within</strong> ${children.map(n => nodeChip(n.id)).join(" ")}</div>`);
   }
-  if (item.status === "contested") {
-    parts.push(`<div class="banner banner-danger"><strong>Contested claim</strong> · Two blind readers agreed that a source does not support an assertion. The source tier is capped at T1 pending review.</div>`);
-  } else if (item.status === "provisional") {
+  const subject = focusAssertion || item;
+  const limited = claims.filter(a => a.access_limited).length;
+  if (subject.status === "contested") {
+    parts.push(`<div class="banner banner-danger"><strong>Contested ${focusAssertion ? "claim" : "record"}</strong> · Two blind readers returned negative votes on the same citation. The source tier is capped at T1 pending review.</div>`);
+  } else if (subject.status === "provisional") {
     parts.push(`<div class="banner banner-warn"><strong>Provisional report</strong> · At least one required reading relies on an abstract and lacks independent blind agreement.</div>`);
-  } else if ((v.access_limited_assertions || 0) > 0) {
-    parts.push(`<div class="banner banner-warn"><strong>Access-limited (${v.access_limited_assertions} assertions):</strong> Previously supported in full text, but open-access re-read (ADR 0006) reached abstract depth only. Not evidence against the claim.</div>`);
+  }
+  if (limited) {
+    parts.push(`<div class="banner banner-warn"><strong>Access-limited${focusAssertion ? "" : ` · ${limited} of ${claims.length} claims`}</strong> · An earlier reading found full-text support. The later review lacked the full text of at least one source. Missing access leaves that material unassessed.</div>`);
   }
   const focusTier = focusAssertion?.tier || v.tier;
   if (focusTier === "T1") {
@@ -1852,7 +1859,7 @@ function renderInspector(id) {
   if (tag) parts.push(`<p><strong>Selected claim ${esc(focusTier)} · ${esc(transmitterLabel(tag))}</strong>
     · ${sourceMeaning(focusTier)}</p>`);
   parts.push(`<div style="display:flex;flex-wrap:wrap;gap:0.4rem;margin-bottom:0.85rem;">
-    ${tag ? "<strong>Whole pair</strong>" : ""}
+    ${tag ? "<strong>Whole pair</strong>" : focusAssertion ? "<strong>Whole record</strong>" : ""}
     ${sourceStatus(item)} ${tierPill(v.tier)} ${connectionGrade(item)} ${evLevelPill(v.evidence_level)}
     ${item.species ? `<span class="pill pill-neutral">${esc(Array.isArray(item.species) ? item.species.map((s) => SPECIES_LABEL[s] || s).join(", ") : (SPECIES_LABEL[item.species] || item.species))}</span>` : ""}
     ${isEdge ? signPill(signal.sign, item.relation === "structurally_connected_to") : ""}
@@ -1861,7 +1868,7 @@ function renderInspector(id) {
   </div>`);
 
   if (!tag && focusTier && focusTier !== "T1") {
-    parts.push(`<p class="card-sub">${focusAssertion ? "Selected claim" : "Source"} ${esc(focusTier)} · ${sourceMeaning(focusTier)}</p>`);
+    parts.push(`<p class="card-sub">${focusAssertion ? "Selected claim" : "Source"} ${esc(focusTier)} · ${sourceMeaning(focusTier)}${focusAssertion ? `<br>${esc(reviewSummary(focusAssertion))}` : ""}</p>`);
   }
   if (focusAssertion) parts.push(ledgerCitations(focusAssertion, ledgerQuery(STATE), true));
   if (item.xrefs && Object.keys(item.xrefs).length) {
@@ -1879,16 +1886,15 @@ function renderInspector(id) {
         <div style="display:flex;flex-wrap:wrap;gap:0.35rem;margin-bottom:0.4rem;">
           <code style="font-weight:700;">${esc(a.id)}</code>
           ${statusPill(a.status)} ${tierPill(a.tier)} ${evLevelPill(a.evidence_level)}
-          ${a.receipt_status && a.receipt_status !== "none" ? '<span class="pill pill-neutral">Reader receipts · ' + esc(a.receipt_status) + '</span>' : ""}
           ${a.has_dissent ? '<span class="pill pill-warn">Reader disagreement or caveat</span>' : ""}
-          ${a.read_depth ? `<span class="pill pill-neutral">${esc(a.read_depth.replace("_", " "))}</span>` : ""}
-          <span class="pill pill-neutral">${esc(speciesName(a.species))} · ${esc(cleanLabel(a.species_basis || "unchecked"))}</span>
+          <span class="pill pill-neutral">${esc(speciesName(a.species))} · ${esc(speciesBasis(a))}</span>
           ${scopePill(a)}
           ${a.reflex_step ? '<span class="pill pill-neutral">Reflex model · review</span>' : ""}
           ${a.laterality ? `<span class="pill pill-neutral">${esc(a.laterality)} to source</span>` : ""}
           ${a.access_limited ? `<span class="pill pill-warn">access-limited</span>` : ""}
         </div>
         <div style="margin:0.25rem 0 0.5rem;">${claimText(a)}</div>
+        <div class="review-summary">${a.read_depth ? "Credited support · " : ""}${esc(reviewSummary(a))}</div>
         ${a.measurement ? measurementDetails(a.measurement, assay) : ""}
         ${(a.citations || []).map((c) => `
           <div style="margin-top:0.5rem;padding-top:0.45rem;border-top:1px dashed var(--border);">
@@ -1904,8 +1910,8 @@ function renderInspector(id) {
             ${sampleDetails(c)}
             ${localReview?.recheckNote(c) || ""}
             ${(c.readers || []).map((r) => `
-              <div class="reader-box verdict-${r.support_withheld ? "partial" : esc(r.verdict)}">
-                <strong>${esc(r.model_id || r.model)}</strong> &middot; <code>${esc(r.verdict)}</code> &middot; <span>${esc((r.source_read || "").replace("_", " "))}</span>${r.quote_verified ? ` &middot; <span class="pill pill-neutral">${r.receipt ? "Wording matched" : "Earlier quote check passed"}</span>` : r.quote_verified === false ? '<span class="pill pill-warn">No verified quotation · excluded</span>' : ""}
+              <div class="reader-box verdict-${c.assessment === "cited_figure_unread" ? "unassessed" : r.support_withheld ? "partial" : esc(r.verdict)}">
+                <strong>${esc(r.model_id || r.model)}</strong> &middot; Recorded vote <code>${esc(r.verdict)}</code> &middot; <span>${esc((r.source_read || "").replace("_", " "))}</span>${r.quote_verified ? ` &middot; <span class="pill pill-neutral">${r.receipt ? "Wording matched" : "Earlier quote check passed"}</span>` : r.quote_verified === false ? '<span class="pill pill-warn">No verified quotation · excluded</span>' : ""}
                 ${readerMethods(r)}${excludedVote(r)}${partReview(a, r)}${passageDetails(r)}
                 ${r.evidence ? `<div style="margin-top:0.25rem;">${esc(r.evidence)}</div>` : ""}
                 ${(r.failed_parts || []).length ? `<ul style="margin:0.3rem 0 0 1.1rem;color:var(--ink-muted);">${r.failed_parts.map((fp) => `<li>${esc(fp)}</li>`).join("")}</ul>` : ""}
@@ -1919,7 +1925,7 @@ function renderInspector(id) {
     if ((v.citations || []).length) {
       parts.push(`<h3>Legacy Citations</h3><ul>${v.citations.map((c, i) => {
         const source = item.citations?.[i];
-        return `<li>${refLink(c.ref)} (${esc(c.tier)}, ${esc(c.support)}, ${esc(c.read_depth || "unknown")})
+        return `<li>${refLink(c.ref)} (${esc(c.tier)}, ${esc(assessmentLabel(c) || cleanLabel(c.support))}, ${esc(cleanLabel(c.read_depth || "unknown"))})
           ${source?.ref === c.ref ? citationLabel(source) + citationMethods(source) : ""}</li>`;
       }).join("")}</ul>`);
     }
@@ -1989,6 +1995,8 @@ function markerForLink(l) {
   return { start: "", end: "url(#marker-mix)" };
 }
 
+const STRUCTURE_FILTER = "“Direct or equivalent” includes human structural links even when animal evidence for direction has incomplete mappings.";
+
 function renderWiring() {
   const { circuit, species, color: colorBy, primary: primaryOnly, hide: supportedOnly, tier } = STATE.views.wiring;
   const colorBySel = document.getElementById("wiring-color-by");
@@ -1999,6 +2007,8 @@ function renderWiring() {
   const scope = document.getElementById("wiring-scope");
   scope.disabled = species !== "human-derived";
   scope.parentElement.hidden = scope.disabled;
+
+  document.getElementById("wiring-scope-hint").textContent = STRUCTURE_FILTER;
 
   const activeLayout = (ATLAS.layouts && ATLAS.layouts[circuit]) || ATLAS.layouts.all;
   const plate = activeLayout.plate || { index: "PLATE", title: "Connectivity Schematic", subtitle: "" };
@@ -2044,8 +2054,8 @@ function renderWiring() {
 
   const isMatrix = STATE.views.wiring.mode === "matrix";
   document.getElementById("wiring-tier-hint").textContent = isMatrix
-    ? "Cell tiers grade connections."
-    : "Line width shows the connection tier. Cards show region source tiers.";
+    ? "Cell tiers grade connections. T4 can reflect AI agreement alone."
+    : "Line width grades connections. Cards show region source tiers. T4 can reflect AI agreement alone.";
   const caveat = document.getElementById("wiring-caveat");
   const lens = document.getElementById("wiring-species").selectedOptions[0].textContent;
   const suggestion = STATE.views.wiring.scope !== "all" ? "Try All levels under Human applicability by step."
@@ -3192,7 +3202,21 @@ function renderCloudsSidebar() {
   wrap.querySelectorAll(".cloud-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       dispatch({ type: "cloud", measure: btn.dataset.measure });
-      wrap.querySelector('[aria-current="true"]')?.focus({ preventScroll: true });
+      // Only a sidebar choice can put the new warning above the viewport.
+      const stage = document.querySelector(".clouds-stage");
+      if (stage.getBoundingClientRect().top < document.querySelector(".site-header").getBoundingClientRect().bottom) {
+        stage.scrollIntoView({ block: "start" });
+      }
+      // The selected button may now be below the fold. Keep keyboard focus in view.
+      const current = wrap.querySelector('[aria-current="true"]');
+      if (current.getBoundingClientRect().bottom <= window.innerHeight) {
+        current.focus({ preventScroll: true });
+      } else {
+        const heading = stage.querySelector("#cloud-header h3");
+        heading.tabIndex = -1;
+        if (!document.getElementById("cloud-caveat").hidden) heading.setAttribute("aria-describedby", "cloud-caveat");
+        heading.focus({ preventScroll: true });
+      }
     });
   });
 }
@@ -3773,7 +3797,8 @@ function runBrowserTrace() {
     any: "Choose T0 or T1 to include proposals. A structural step leaves direction open.",
     directed: "Each step requires a supported direction at T2 or higher. Human inferences also require equivalent mappings at both ends.",
     structural: "Each step requires a supported undirected observation at T2 or higher. Start and end specify the search order.",
-  }[mode] + (derived ? " The applicability filter uses each displayed step. The pair assessment also considers cross-species mapping across studies."
+  }[mode] + (derived ? " The applicability filter uses each displayed step." +
+    (mode === "directed" ? "" : " " + STRUCTURE_FILTER)
     : species === "NCBITaxon:9606" ? " The human tag can refer to a molecule expressed in another species’ cells." : "");
   const out = document.getElementById("tracer-results");
   const { phase, found } = tracePaths(routeSteps(ATLAS, view), view);
@@ -3946,8 +3971,8 @@ function renderLedger() {
       <th scope="row"><button type="button" class="row-inspect-btn" data-inspect="${esc(a.id)}"><code style="font-size:0.78rem;">${esc(a.id)}</code></button></th>
       <td>${claimText(a)}${ledgerCitations(a, ledgerQuery(STATE))}</td>
       <td>${statusPill(a.status)} ${tierPill(a.tier)} ${connectionGrade(EDGES_BY_ID.get(a._itemId))}${a.access_limited ? ` <span class="pill pill-warn">access-limited</span>` : ""}</td>
-      <td>${evLevelPill(a.evidence_level)} ${a.read_depth ? `<span class="pill pill-neutral">${esc(a.read_depth.replace("_", " "))}</span>` : ""}</td>
-      <td>${esc(speciesName(a.species))} ${scopePill(a)}<div style="font-size:0.76rem;color:var(--ink-muted);">basis: ${esc(a.species_basis || "unchecked")}</div></td>
+      <td>${evLevelPill(a.evidence_level)}<div class="review-summary">${esc(reviewSummary(a))}</div></td>
+      <td>${esc(speciesName(a.species))} ${scopePill(a)}<div style="font-size:0.76rem;color:var(--ink-muted);">${esc(speciesBasis(a))}</div></td>
     </tr>`)
     .join("");
   bindInspectButtons(tbody);
@@ -4009,27 +4034,35 @@ function renderTelemetry() {
 
   const sens = ATLAS.sensitivity;
   const links = ATLAS.derived_human_pathways;
-  const tiers = [...new Set(links.map(h => h.best_tier))].sort((a, b) => b - a);
-  const counts = group => tiers.map(t => `<td>${group.filter(h => h.best_tier === t).length}</td>`).join("");
+  // Use the same checked cross-tab as the manifest and agent interface.
   const evidence = mf.evidence_counts;
+  const byPair = evidence.by_applicability;
+  const groups = [...new Set([...Object.keys(APPLICATION), ...Object.keys(byPair)])].map(key => ({
+    label: APPLICATION[key]?.label || cleanLabel(key),
+    ...(byPair[key] || { records: 0, human_structure: 0, source_tiers: {} }),
+  }));
+  const tiers = [...new Set(groups.flatMap(g => Object.keys(g.source_tiers)))].sort((a, b) => b - a);
+  const counts = rows => tiers.map(t =>
+    `<td>${rows.reduce((n, g) => n + (g.source_tiers[t] || 0), 0)}</td>`).join("");
+  const breakdown = groups.filter(g => g.human_structure)
+    .map(g => `${g.human_structure} in “${g.label}”`).join(" + ");
   const grades = evidence ? `
     <dl class="proof-grid" id="evidence-counts">
       <div><dt>Source T2+</dt><dd>${evidence.source_t2_plus} items
         <small>After checking relations, ${evidence.projected_supported_or_provisional} items remain supported or provisional. ${evidence.restricted_connections} connections and ${evidence.restricted_associations} associations remain below T2.</small></dd></div>
       <div><dt>Human structure T2+</dt><dd>${evidence.human_structure} records
-        <small>Direction remains unresolved in ${evidence.unresolved_with_structure}, including ${evidence.partial_with_structure} with partial status.</small></dd></div>
-      <div><dt>Human direction T2+</dt><dd>${evidence.human_direction}
+        <small>${breakdown ? `${esc(breakdown)}. ` : ""}Direction remains unresolved in ${evidence.unresolved_with_structure}.</small></dd></div>
+      <div><dt>Human direction T2+</dt><dd>${evidence.human_direction} of ${links.length} records
         <small>A record can qualify for both structure and direction.</small></dd></div>
     </dl>` : "";
   document.getElementById("telemetry-applicability").innerHTML = `${grades}
-    <p class="card-sub">Each connection appears once, under the highest tier of its source studies. A supported partial match still limits transfer to humans.</p>
+    <p class="card-sub">Each ordered pathway record appears once, grouped by its highest source tier. The same structural study can appear in both orders. An unresolved direction here reflects the evidence assessed in this edition.</p>
     <div class="table-wrapper" tabindex="0" role="region" aria-label="Connections by human applicability and source tier">
-      <table><thead><tr><th scope="col">Human applicability</th>${tiers.map(t => `<th scope="col">Source T${t}</th>`).join("")}<th scope="col">Total</th></tr></thead>
-      <tbody>${Object.entries(APPLICATION).map(([key, {label}]) => {
-        const group = links.filter(h => h.human_applicability === key);
-        return `<tr><th scope="row">${esc(label)}</th>${counts(group)}<td>${group.length}</td></tr>`;
-      }).join("")}</tbody>
-      <tfoot><tr><th scope="row">All connections</th>${counts(links)}<td>${links.length}</td></tr></tfoot>
+      <table><thead><tr><th scope="col">Human applicability</th>${tiers.map(t => `<th scope="col">Source T${t}</th>`).join("")}<th scope="col">Total</th><th scope="col">Of these, human structure T2+</th></tr></thead>
+      <tbody>${groups.map(group =>
+        `<tr><th scope="row">${esc(group.label)}</th>${counts([group])}<td>${group.records}</td><td>${group.human_structure}</td></tr>`
+      ).join("")}</tbody>
+      <tfoot><tr><th scope="row">All pathway records</th>${counts(groups)}<td>${links.length}</td><td>${evidence.human_structure}</td></tr></tfoot>
       </table></div>`;
   const rechecks = document.getElementById("telemetry-rechecks");
   // A request may concern the inference even when the wording received agreement.
@@ -4047,8 +4080,13 @@ function renderTelemetry() {
   if (requests.length) {
     const section = document.createElement("section");
     const buttons = requests.map(({ id, ref }) => {
+      const [owner, number] = id.split("#a");
+      const edge = EDGES_BY_ID.get(owner);
+      const name = key => NODES_BY_ID.get(key)?.label || cleanLabel(key);
+      const title = edge ? `${name(edge.source)} / ${name(edge.target)}` : name(owner);
+      const shared = requests.some(r => r.ref === ref && r.id.split("#a")[0] !== owner);
       const suffix = requests.some(r => r.ref === ref && r.id !== id)
-        ? " · claim " + id.split("#a").pop() : "";
+        ? `${shared ? " · " + title : ""} · claim ${number}` : "";
       return `<button type="button" class="entity-chip" data-inspect="${esc(id)}">${esc(ref + suffix)}</button>`;
     });
     section.innerHTML = `<h3>Formal reassessment requested</h3>

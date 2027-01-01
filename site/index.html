@@ -132,19 +132,20 @@
                     <option value="0">T0+ · All records</option>
                     <option value="1">T1+ · Include candidates</option>
                     <option value="2" selected>T2+ · Eligible studies</option>
-                    <option value="3">T3+ · Two AI readers</option>
+                    <option value="3">T3+ · AI agreement</option>
                     <option value="4">T4 · AI agreement or expert</option>
                   </select>
                   <span id="wiring-tier-hint"></span>
                 </div>
                 <label class="ctrl-group">
                   <span>Human applicability by step</span>
-                  <select id="wiring-scope">
+                  <select id="wiring-scope" aria-describedby="wiring-scope-hint">
                     <option value="all">All levels</option>
                     <option value="mapped">Direct or equivalent</option>
                     <option value="limited">Limited mappings</option>
                     <option value="unbridged">No mapping</option>
                   </select>
+                  <span id="wiring-scope-hint"></span>
                 </label>
                 <label class="ctrl-check">
                   <input id="wiring-primary-only" type="checkbox">
@@ -731,7 +732,7 @@
             </label>
             <label class="ctrl-group">
               <span>Human applicability by step</span>
-              <select id="tracer-scope">
+              <select id="tracer-scope" aria-describedby="tracer-mode-note">
                 <option value="all">All levels</option>
                 <option value="mapped">Direct or equivalent</option>
                 <option value="limited">Limited mappings</option>
@@ -809,11 +810,11 @@
             </select>
           </label>
           <label class="ctrl-group">
-            <span>Read depth</span>
+            <span>Citation read depth</span>
             <select id="ledger-depth">
               <option value="all">All depths</option>
-              <option value="full_text">Full text</option>
-              <option value="abstract_only">Abstract only</option>
+              <option value="full_text">Any full-text reading</option>
+              <option value="abstract_only">Any abstract-only reading</option>
             </select>
           </label>
           <label class="ctrl-check">
@@ -960,7 +961,7 @@
             <li><strong>T0</strong> carries no verification.</li>
             <li><strong>T1</strong> confirms reference identity only.</li>
             <li><strong>T2</strong> records reader support.</li>
-            <li><strong>T3</strong> records agreement between readers. The blind suffix indicates separate reads.</li>
+            <li><strong>T3</strong> records AI agreement. T3-blind requires separate readings by at least two models. They can share a provider and read only an abstract. The ledger shows the best credited support for each claim and the material read for each citation.</li>
             <li><strong>T4-cross</strong> records agreement between calibrated AI readers from at least two providers who read the full text. Quote checks and named expert reviews are tracked separately. This tier alone establishes neither human evidence nor biological certainty.</li>
             <li><strong>Reader receipts</strong> show whether the credited readings can be traced to a specific claim, source and passage. Bound means all have those records. Legacy means none do. Mixed means only some do. These records cannot establish reader isolation or human review.</li>
           </ul>

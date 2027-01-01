@@ -55,6 +55,7 @@ button:hover, a:hover { text-decoration: underline; text-underline-offset: .2em;
   font: bold .85rem/1.5 ui-monospace, monospace;
 }
 h1 { margin: 0; font: bold clamp(2rem, 6vw, 3rem)/1.08 var(--serif); letter-spacing: -.02em; text-wrap: balance; }
+.snapshot { padding-inline-start: 1rem; border-inline-start: .22rem solid var(--green); font-size: .96rem; }
 .launch { margin-block: 1.65rem; gap: 1rem; }
 footer, small, .hint, #status { font: 400 .92rem/1.55 system-ui, sans-serif; color: var(--muted); }
 footer { border-top: 1px solid var(--rule); }

@@ -1,6 +1,6 @@
 # brain-map preview
 
-Explore brain circuits and trace individual claims back to their evidence. This public preview is a snapshot of the AI-assisted atlas at revision `28a59f9`. No GitHub account is needed to download or run it.
+What can a connection tell us? Trace a line on the map back to the experiment behind it and check what it establishes about humans. This public preview is a snapshot of the AI-assisted atlas at revision `1a84663`. No GitHub account is needed to download or run it.
 
 **Sending an agent?** Give it [this short handoff](brain-map-agent-handoff.txt). **Agents start with [AGENTS.md](AGENTS.md)** for a browser or data-only review. One concrete observation is enough.
 

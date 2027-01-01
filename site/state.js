@@ -210,13 +210,27 @@ export function ledgerQuery(state) {
   return state.tab === LEDGER_TAB ? state.views.ledger.q.trim().toLowerCase() : "";
 }
 
+export function ledgerDepth(state) {
+  return state.tab === LEDGER_TAB ? state.views.ledger.depth : "all";
+}
+
+// Include abstentions and dissent. When a query matches a reference,
+// the depth must match a reader on that very citation.
+export function matchingCitations(a, query, depth = "all") {
+  const citations = a.citations || [];
+  const references = query ? citations.filter(c => c.ref.toLowerCase().includes(query)) : [];
+  if (depth === "all") return references;
+  return (references.length ? references : citations).filter(c =>
+    c.readers?.some(r => r.source_read === depth));
+}
+
 export function ledgerView(assertions, view) {
   const q = view.q.trim().toLowerCase();
   const filtered = assertions.filter(a => {
     if (view.status !== "all" && a.status !== view.status) return false;
     if (view.tier !== "all" && !String(a.tier || "T0").startsWith(view.tier)) return false;
     if (view.evidence !== "all" && a.evidence_level !== view.evidence) return false;
-    if (view.depth !== "all" && a.read_depth !== view.depth) return false;
+    if (view.depth !== "all" && !matchingCitations(a, q, view.depth).length) return false;
     if (view.access && !a.access_limited) return false;
     if (!q) return true;
     const hay = [a.id, a._itemId, a.text, a.species, ...(a.citations || []).map(c => c.ref)];

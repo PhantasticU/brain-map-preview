@@ -499,7 +499,7 @@ export function renderMatrix(wrap, atlas, view, matches, links, change, glyphs) 
   const byId = new Map(links.map(l => [l.id, l]));
   const incoming = view.axis === "to";
   // Preserve the chosen axis in the URL for the next directional view.
-  const symmetric = links.length > 0 && links.every(l => l.undirected && l.reverse?.undirected);
+  const symmetric = links.length > 0 && links.every(l => l.undirected && (!l.reverse || l.reverse.undirected));
   const [rowName, colName] = symmetric ? ["Rows", "Columns"]
     : incoming ? ["Targets", "Sources"] : ["Sources", "Targets"];
   const empty = unmatched ? `No matches for ${rows[0].label} in this direction. Clear the selection to browse other regions.`

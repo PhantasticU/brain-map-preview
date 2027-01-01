@@ -600,7 +600,7 @@ p.pill { white-space: normal; max-width: 100%; overflow-wrap: anywhere; border-r
 }
 .plate-sidebar select { width: 100%; min-width: 0; padding-inline: .53rem; }
 .plate-sidebar > .ctrl-group { min-width: 0; }
-#wiring-tier-hint { font-weight: 400; letter-spacing: normal; }
+#wiring-tier-hint, #wiring-scope-hint { font-weight: 400; letter-spacing: normal; }
 #wiring-circuit { font-weight: 600; color: var(--accent); }
 #plate-filters {
   margin-top: 1rem;
@@ -1830,6 +1830,8 @@ dialog#inspector-dialog::backdrop {
 .source-group { margin-block: 1rem; overflow-wrap: anywhere; }
 .source-claim { margin-block: .4rem; max-inline-size: 75ch; }
 .source-group .assertion-card { margin-block: .5rem; }
+.review-summary, .reading-depth { color: var(--ink-muted); font-size: 0.82rem; overflow-wrap: anywhere; }
+.review-summary { margin-block-start: .3rem; line-height: 1.45; }
 .ledger-citation { margin-block-start: .5rem; padding-inline-start: .65rem; border-inline-start: 2px solid var(--border-strong); }
 .citation-verdict { display: flex; align-items: center; flex-wrap: wrap; margin-block: .35rem; gap: .3rem; }
 .citation-verdict small, .ledger-citation small { color: var(--ink-muted); }
