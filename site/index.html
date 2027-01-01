@@ -833,6 +833,7 @@
         </div>
 
         <p id="ledger-scope" class="card-sub" hidden></p>
+        <div id="ledger-investigations" class="investigation-overview" role="status" hidden></div>
         <div tabindex="0" role="region" aria-labelledby="ledger-caption" class="table-wrapper">
           <table id="ledger-table" class="ledger-table">
             <caption id="ledger-caption" class="sr-only">Filterable atomic assertion verification ledger</caption>
@@ -864,7 +865,7 @@
         <div class="review-layout">
           <div class="review-controls">
             <label class="ctrl-group">
-              <span>Choose a question</span>
+              <span>Choose a question and its history</span>
               <select id="research-question"></select>
             </label>
             <label class="ctrl-group review-picker">
@@ -879,6 +880,7 @@
           </nav>
           <div id="review-body">
             <div id="research-summary" data-section="Overview" tabindex="-1" class="card"></div>
+            <section id="research-investigation" class="card" data-section="Investigation history" tabindex="-1" aria-labelledby="investigation-title" hidden></section>
             <section id="research-robustness" class="card" data-section="Analytical robustness" tabindex="-1" aria-labelledby="robustness-title">
               <h3 id="robustness-title">Analytical robustness</h3>
               <label class="ctrl-group research-picker" hidden>

@@ -1,6 +1,6 @@
 # Exploring the data after your first visit
 
-Use the local file `site/data/atlas.json` from edition `1a84663`. The browser and this file present the same evidence. Comparing them checks consistency and gives no independent reading of a paper.
+Use the local file `site/data/atlas.json` from edition `7ce8948`. The browser and this file present the same evidence. Comparing them checks consistency and gives no independent reading of a paper.
 
 ## From a link to a citation
 
@@ -10,6 +10,16 @@ Use the local file `site/data/atlas.json` from edition `1a84663`. The browser an
 4. Check each citation’s `locator` and each reader’s `source_read`. Look up `ref` in `references`. A locator tells you where to look. It does not tell you what the readers saw.
 5. `support` preserves the recorded resolution. For `does_not_support`, check `assessment`. An unread figure (`cited_figure_unread`) leaves the question open. A reading without sufficient support (`support_not_found`) need not contradict the claim. Only `counterevidence` flags an explicitly checked conflict.
 6. On claims, `providers`, `read_depth` and `receipt_status` describe credited support at the best tier. Check `provider_depths` for each provider. The deepest reading may belong to only some of them. T3-blind can mean two models from one provider reading only the abstract. A legacy reading lacks a bound passage receipt. Only `expert_reviewed: true` records formal human approval.
+
+## Investigation history
+
+Every question in `research_questions` has an `investigation`. For `rq-vision`, read `milestones` in order. The first two events share a date. The second added two human studies, and the question still has a partial answer. Each `refs` list points to related publications in that question’s `sources`. Count each publication once across steps. `review_material` describes what was read for that question and gives no verification credit. Locus coeruleus papers may be embedded in `value_clouds[].observations[].ref`.
+
+A `scope` event records how the question arose. Use `work` for review completion, `status` for the answer, and `screen_progress` for the separate search. A linked erratum alone cannot tell you whether it affects the science.
+
+### Papers outside the starting set
+
+Try searching for Isokawa. The ledger counts assertions. Its separate history link leads to a paper and its correction. For `rq-dg-ca3` in `research_questions`, compare `sources` with `investigation.entries`. Each additional paper can have several dated steps. Access alone gives no verdict. A paper absent from both lists has unknown screening history from this view. Keep these advisory checks separate from `screen_progress` and from graded claims.
 
 ## Worked example
 

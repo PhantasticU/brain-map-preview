@@ -8,7 +8,7 @@ import { externalLink, safeUrl, doiUrl, pubmedUrl } from "./links.js";
 import { setupHistory } from "./history.js";
 import { studyProfile, sourceSummary, verificationSummary } from "./studies.js";
 import { robustnessPanel, measurementScope } from "./robustness.js";
-import { setupSearch } from "./search.js";
+import { investigationMatches, setupSearch } from "./search.js";
 import { APPLICATION, application, selectedStatus, selectedSourceTier, humanConnection, humanDirection,
   RIBBON, directionLabel, pathwayStudies, routeSteps, tracePaths, routeEvidence, signalAt, tierNum, plateConnections,
   glyph, edgeGlyph, STRUCTURE, renderMatrix, humanPlateSummary } from "./matrix.js";
@@ -583,8 +583,11 @@ function refLink(refId, observation) {
   const href = doiUrl(r.doi) || pubmedUrl(r.pmid) || safeUrl(r.url);
   if (!href) return `<code>${esc(refId)} (${esc(r.year || "n.d.")})</code> — ${esc(r.title)}`;
   const label = r.pubtype?.includes("Preprint") ? '<span class="pill pill-warn">Preprint</span> ' : "";
-  const notices = (r.integrity?.notices || []).filter(n => n.startsWith("correction:10.")).map(n => {
-    return externalLink(doiUrl(n.slice("correction:".length)), "Published correction", "pill pill-warn") + " ";
+  const notices = (r.integrity?.notices || []).map(n => {
+    const match = /^(correction|erratum):(10\..+)$/.exec(n);
+    if (!match) return "";
+    const label = match[1] === "erratum" ? "Published erratum" : "Published correction";
+    return externalLink(doiUrl(match[2]), label, "pill pill-warn") + " ";
   }).join("");
   const citation = externalLink(href, `${refId} (${r.year || "n.d."})`, "ref-link");
   return `${label}${notices}${citation} — ${esc(r.title)}`;
@@ -787,7 +790,9 @@ function relatedResearch(id) {
     q.impact?.pathway_ids.includes(id) || q.sources.some(s => ids.has(s.target) || ids.has(s.target.split("#")[0])));
   if (!links.length) return "";
   return `<nav class="questions" aria-label="Related research"><strong>Research</strong>
-    ${links.map(questionLink).join("")}</nav>`;
+    ${links.map(q => questionLink(q) + (q.investigation
+      ? `<span class="card-sub">Investigation history · ${historyCount(q.investigation)}</span>`
+      : "")).join("")}</nav>`;
 }
 
 // An output has implicit status semantics. Opening a parent must leave
@@ -802,7 +807,7 @@ function setupResearch() {
   document.getElementById("research-summary").addEventListener("toggle", event => syncReadouts(event.target), true);
   const select = document.getElementById("research-question");
   select.innerHTML = ATLAS.research_questions.map(q =>
-    `<option value="${esc(q.id)}">${esc(cleanLabel(q.work))} · ${esc(q.title)}</option>`).join("");
+    `<option value="${esc(q.id)}">${q.work === "reviewed" ? "AI review" : q.work === "ready" ? "Starting packet ready" : esc(cleanLabel(q.work))} · ${esc(q.title)}</option>`).join("");
 }
 
 // Section navigation is local. It leaves the question, origin and URL intact.
@@ -829,8 +834,9 @@ function renderReviewIndex(question) {
     select.value = "";
   };
   const count = new Set(question.sources.map(s => s.ref)).size;
-  document.getElementById("review-source-count").textContent =
-    `${count} ${count === 1 ? "source" : "sources"} · ${question.sources.length} ${question.sources.length === 1 ? "entry" : "entries"}`;
+  document.getElementById("review-source-count").textContent = question.investigation
+    ? `${sourceCount(count, question.investigation.entries ? "starting" : "comparison")} · ${historyCount(question.investigation)}`
+    : `${count} ${count === 1 ? "source" : "sources"} · ${question.sources.length} ${question.sources.length === 1 ? "entry" : "entries"}`;
 }
 
 function selectedQuestion() {
@@ -976,10 +982,109 @@ function discrepancyDetails(reading) {
 }
 
 function screenLabel({ status, pending, reassessed }) {
-  if (status === "not_screened") return "Outside the literature screen";
+  if (status === "not_screened") return ATLAS.discovery?.date
+    ? `Outside the literature screen (automated search on ${ATLAS.discovery.date})`
+    : "Outside the literature screen";
   if (status === "no_leads") return "Literature screen · No leads selected";
   const total = pending.length + reassessed.length;
   return `Literature screen · ${reassessed.length} of ${total} ${total === 1 ? "lead" : "leads"} reassessed`;
+}
+
+function sourceCount(count, kind) {
+  return `${count} ${kind} ${count === 1 ? "source" : "sources"}`;
+}
+
+// These checks are separate from the starting claims and the automated search.
+// Keep each version of a paper with its original access depth and assessment.
+function historyCount(history) {
+  if (history.entries) return sourceCount(history.entries.length, "additional");
+  const n = history.milestones.length;
+  return `${n} dated ${n === 1 ? "step" : "steps"}`;
+}
+
+const milestoneLabels = { scope: "Question defined", review: "AI review", follow_up: "Follow-up" };
+
+function historyOverview(q) {
+  const h = q.investigation;
+  if (!h) return "";
+  const title = h.entries ? "Advisory AI findings" : q.work === "reviewed" ? "Review in brief" : "What remains open";
+  const jumps = h.entries || h.milestones.map((step, i) => ({
+    id: `step-${i}`, label: `${i + 1}. ${milestoneLabels[step.kind]} · ${step.date}`,
+  }));
+  return `<div class="investigation-overview">
+    <p><strong>${title}</strong> · ${esc(h.conclusion)}</p>
+    <nav aria-label="Jump to an investigation step" class="proof-row">
+      <strong>${h.entries ? historyCount(h) : "Investigation history"}</strong>
+      ${jumps.map(e => `<button type="button" class="row-inspect-btn"
+        data-investigation-jump="${esc(e.id)}">${esc(e.label)}${e.correction ? " and correction" : ""}</button>`).join("")}
+    </nav>
+  </div>`;
+}
+
+function milestoneList(q) {
+  const { milestones, as_of, review_material } = q.investigation;
+  const access = ATLAS.question_states[q.id].access;
+  const depths = { full_text: "Full text", abstract_only: "Abstract only" };
+  const sources = new Map(q.sources.map(s => [s.ref, OBSERVATIONS.get(s.target)]));
+  return `<div class="card-head"><h3 id="investigation-title">Investigation history</h3>
+      <small>Through <time>${esc(as_of)}</time></small></div>
+    <p class="card-sub">Selected steps in this investigation. Dates refer to our work. These summaries leave source grades unchanged.</p>
+    ${milestones.map(({ date, kind, refs, observed, limit }, i) => `
+      <article data-investigation-entry="step-${i}" tabindex="-1" aria-labelledby="investigation-step-${i}">
+        <header><h4 id="investigation-step-${i}">${i + 1}. ${milestoneLabels[kind]}</h4><time>${esc(date)}</time>
+          <p class="card-sub">AI summary · No human endorsement</p>
+        </header>
+        <div>
+          <p>${esc(observed)}</p>
+          <p><strong>Limit</strong> · ${esc(limit)}</p>
+          ${kind === "follow_up" && access === "sources" ? '<p class="card-sub">Detailed results are available only in the local research edition.</p>' : ""}
+          <details><summary>Related sources (${refs.length})</summary>
+            <ul>${refs.map(ref => `<li>${refLink(ref, sources.get(ref))}
+              <div class="card-sub">${review_material ? `Material in this question’s AI review · ${esc(depths[review_material[ref]])}` : "This question awaits its own review."}</div>
+            </li>`).join("")}</ul>
+          </details>
+        </div>
+      </article>`).join("")}`;
+}
+
+function renderInvestigation(q, summary) {
+  const { investigation } = q;
+  const box = document.getElementById("research-investigation");
+  box.hidden = !investigation;
+  if (!investigation) { box.replaceChildren(); return; }
+  const outcomes = {
+    insufficient: "Insufficient for this question", excluded: "Excluded from this question",
+    pending: "Assessment pending", access_recorded: "Access recorded",
+  };
+  const { entries, as_of, scope, threshold } = investigation;
+  box.innerHTML = investigation.milestones ? milestoneList(q) : `<div class="card-head"><h3 id="investigation-title">Investigation history</h3>
+      <small>As of <time>${esc(as_of)}</time></small></div>
+    <p>${esc(scope)}</p>
+    <p><strong>Evidence needed</strong> · ${esc(threshold)}</p>
+    <p class="card-sub">These advisory AI checks carry no human endorsement and leave source grades unchanged.</p>
+    ${entries.map(({ id, label, doi, pmid, correction, steps }) => `
+      <article data-investigation-entry="${esc(id)}" tabindex="-1" aria-labelledby="investigation-${esc(id)}">
+        <header>
+          <h4 id="investigation-${esc(id)}">${externalLink(doiUrl(doi), label)}</h4>
+          ${pmid ? externalLink(pubmedUrl(pmid), `PMID ${pmid}`) : ""}
+          ${correction ? `<p class="investigation-correction">
+            <strong>${externalLink(doiUrl(correction.doi), "Published correction")}</strong>
+            ${esc(correction.note)}</p>` : ""}
+        </header>
+        <ol role="list">${steps.map(step => `<li data-outcome="${esc(step.outcome)}">
+          <div class="proof-row">
+            <strong>${esc(({ abstract: "Abstract only", manuscript: "Accepted manuscript" })[step.material] || cleanLabel(step.material))}</strong>
+            <time>${esc(step.date)}</time>
+            <span class="pill pill-neutral">${esc(outcomes[step.outcome])}</span>
+          </div>
+          <p>${esc(step.observed)}</p>
+          ${step.limit ? `<p><strong>Limit</strong> · ${esc(step.limit)}</p>` : ""}
+        </li>`).join("")}</ol>
+      </article>`).join("")}`;
+  for (const button of summary.querySelectorAll("[data-investigation-jump]")) {
+    const heading = document.getElementById(`investigation-${button.dataset.investigationJump}`);
+    button.addEventListener("click", () => focusReviewTarget(heading.closest("article")));
+  }
 }
 
 function renderDiscovery(q) {
@@ -1077,6 +1182,7 @@ function renderRobustness(question) {
 
 function renderResearch() {
   const q = selectedQuestion();
+  const { investigation } = q;
   const review = q.review;
   const checks = localReview?.scientificArguments(q) || [];
   renderDiscovery(q);
@@ -1090,19 +1196,22 @@ function renderResearch() {
   const refs = new Set(q.sources.map(s => s.ref)).size;
   const onlyClaims = !observations && !q.sources.some(s => ATLAS.homology.some(h => h.id === s.target));
   const scope = onlyClaims ? (count === 1 ? "Claim" : "Claims") : "Graded targets";
+  const references = investigation ? sourceCount(refs, investigation.entries ? "starting" : "comparison") : `${refs} ${refs === 1 ? "reference" : "references"}`;
   const caveat = [
     count ? note || `${scope} · ${grades}.` : "",
-    count && q.sources.length > count + observations
-      ? `${count} ${scope.toLowerCase()} across ${refs} ${refs === 1 ? "reference" : "references"}.` : "",
-    observations ? `${observations} quantitative observations carry no claim tier.` : "",
+    count && (investigation || q.sources.length > count + observations)
+      ? `${count} ${scope.toLowerCase()} across ${references}.` : "",
+    observations ? `${observations} quantitative observations${count ? "" : ` across ${references}`} carry no claim tier.` : "",
     "Human applicability is assessed separately.",
   ].filter(Boolean).join(" ");
   const availability = {
-    question: cleanLabel(q.work), sources: "Reviewed · Sources only", table: "Aggregate results available",
+    question: investigation && q.work === "ready" ? "Starting packet ready" : cleanLabel(q.work),
+    sources: "AI review · Summary and sources", table: "Aggregate results available",
     review: review?.reassessment ? "Reassessment complete" : "Review complete",
   }[access];
   document.getElementById("research-announcement").textContent =
-    `${q.title} ${availability}. Answer · ${cleanLabel(q.status)}. ${note}`;
+    `${q.title} ${availability}. Answer · ${cleanLabel(q.status)}. ${note}` +
+    (investigation ? ` Investigation history with ${historyCount(investigation)}.` : "");
   const summary = document.getElementById("research-summary");
   summary.dataset.access = access;
   summary.innerHTML = `<h3>${esc(q.title)}</h3>
@@ -1113,6 +1222,7 @@ function renderResearch() {
     ${q.mapping ? `<button type="button" class="entity-chip" data-inspect="${esc(q.mapping)}">Inspect original mapping</button>` : ""}</div>
     <p class="${note ? "study-verification" : "card-sub"}" data-question-verification><strong>Source verification</strong> · ${esc(caveat)}</p>
     <p>${esc(review?.answer || q.question)}</p>
+    ${historyOverview(q)}
     ${q.release_notice ? `<p class="release-notice">${esc(q.release_notice)}</p>` : ""}
     ${checks.map(a => localReview.argumentViews[a.id].render(a)).join("")}
     ${q.contact_trace ? localReview.retinalProfile(q, EDGES_BY_ID, RETINAL_PATH) : ""}
@@ -1134,6 +1244,7 @@ function renderResearch() {
     <details><summary>Review criteria</summary>${review ? `<p>${esc(q.question)}</p>` : ""}<p>${esc(q.criterion)}</p></details>`;
   syncReadouts(summary);
   bindInspectButtons(summary);
+  renderInvestigation(q, summary);
   for (const a of checks) localReview.argumentViews[a.id].bind(summary, a);
   renderScenario();
 
@@ -1153,7 +1264,8 @@ function renderResearch() {
     <p><strong>Sensitivity checks</strong> · ${esc(analysis.sensitivity)}</p>` : "";
 
   const studies = document.getElementById("research-studies");
-  studies.innerHTML = `<h3>${review ? "What the studies establish" : "Starting sources"}</h3>
+  studies.dataset.section = investigation?.entries ? "Starting sources" : investigation ? "Comparison sources" : "Source findings";
+  studies.innerHTML = `<h3>${review ? "What the studies establish" : studies.dataset.section}</h3>
     ${count ? '<p class="card-sub">A grade covers the claim or mapping across its sources. Each citation has its own verdict.</p>' : ""}
     ${review ? `<p><strong>Study overlap</strong> · ${esc(cleanLabel(review.overlap.status))}. ${esc(review.overlap.reason)}</p>
       <p><strong>What the blind reading added</strong> · ${esc(review.comparison)}</p>
@@ -1166,7 +1278,9 @@ function renderResearch() {
     return `<li>${questionLink(other)} · ${esc(cleanLabel(other.work))}</li>`;
   }).join("");
   document.getElementById("research-next").innerHTML = `<h3>Next steps</h3>
-    <p>${q.release_notice ? "Open a study above to inspect its source and verification history." : review ? esc(review.next) : q.work === "blocked" ? "Complete the prerequisite reviews first." : "Ready for a blind extraction and separate anatomy and methods reviews."}</p>
+    ${investigation ? `<p><strong>Next check</strong> · ${esc(investigation.next_check)}</p>` : ""}
+    <p>${investigation && q.work === "ready" ? "Formal review of the starting packet remains open. Blind readers must seal their initial readings before seeing this history."
+      : q.release_notice ? "Open a study above to inspect its source and verification history." : review ? esc(review.next) : q.work === "blocked" ? "Complete the prerequisite reviews first." : "Ready for a blind extraction and separate anatomy and methods reviews."}</p>
     ${q.depends_on?.length ? `<strong>Prerequisite reviews</strong><ul>${list(q.depends_on)}</ul>` : ""}
     ${q.follow_ups?.length ? `<strong>Follow-up questions</strong><ul>${list(q.follow_ups)}</ul>` : ""}`;
   renderReviewIndex(q);
@@ -3965,6 +4079,16 @@ function renderLedger() {
   hint.hidden = !q.trim() || status === "all";
   hint.textContent = hint.hidden ? "" :
     `Filtering by the whole claim’s status (${cleanLabel(status)}). Choose All statuses to include claims with other verdicts for this search.`;
+  // The ledger denominator and its filters apply only to assertions.
+  const history = document.getElementById("ledger-investigations");
+  const papers = investigationMatches(ATLAS, q);
+  history.hidden = !papers.length && (!q.trim() || !!filtered.length);
+  history.innerHTML = papers.length
+    ? `<strong>Also in investigation history</strong> · Outside the assertion count and filters
+       ${papers.map(({ question, reports }) => `<p>${questionLink(question)} ·
+          ${question.investigation.milestones ? "Comparison sources" : "Additional reports"} ·
+          ${reports.map(r => esc(r.label)).join(", ")}</p>`).join("")}`
+    : history.hidden ? "" : "No matching assertions. The ledger does not list every paper the team has checked.";
   const tbody = document.getElementById("ledger-tbody");
   tbody.innerHTML = slice
     .map((a) => `<tr data-inspect="${esc(a.id)}">

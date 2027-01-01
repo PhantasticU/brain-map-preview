@@ -7,6 +7,54 @@ import { browseGroups as groups, tracePreset } from "./state.js";
 const normalize = value => String(value).toLowerCase().normalize("NFD").replace(/\p{M}/gu, "")
   .replace(/[_–—-]+/g, " ").replace(/\s+/g, " ").trim();
 
+// Keep investigation reports discoverable without making them assertion citations.
+function reportTerms(entry) {
+  const terms = [entry.id, entry.label, entry.doi, "https://doi.org/" + entry.doi];
+  if (entry.pmid) terms.push("PMID " + entry.pmid);
+  if (entry.correction) terms.push("erratum correction", entry.correction.doi, "https://doi.org/" + entry.correction.doi);
+  return terms;
+}
+
+// The LC papers are attached to quantitative observations. Keep each citation
+// together so a name from one paper cannot match a DOI from another.
+const historyIndexes = new WeakMap();
+function historyIndex(atlas) {
+  if (historyIndexes.has(atlas)) return historyIndexes.get(atlas);
+  const observations = new Map(atlas.value_clouds.flatMap(c => c.observations.map(o => [o.id, o.ref])));
+  const index = new Map();
+  for (const q of atlas.research_questions) {
+    const h = q.investigation;
+    if (!h) continue;
+    const reports = (h.entries || []).map(e => ({
+      label: e.label + (e.correction ? " and correction" : ""), terms: normalize(reportTerms(e).join(" ")),
+    }));
+    const refs = new Set(h.milestones?.flatMap(m => m.refs));
+    for (const id of refs) {
+      const ref = atlas.references[id] || observations.get(q.sources.find(s => s.ref === id)?.target);
+      if (!ref) continue;
+      const notices = (ref.integrity?.notices || []).map(n => n.replace(/^(erratum|correction):/, ""));
+      const terms = [id, ref.year, ref.authors?.[0], ref.pmid && "PMID " + ref.pmid,
+        ...[ref.doi, ...notices].filter(Boolean).map(doi => "https://doi.org/" + doi)];
+      reports.push({ label: id, terms: normalize(terms.filter(Boolean).join(" ")), title: ref.title });
+    }
+    index.set(q, reports);
+  }
+  historyIndexes.set(atlas, index);
+  return index;
+}
+
+export function investigationMatches(atlas, text) {
+  const query = normalize(text);
+  if (query.length < 3 || /^\d{1,4}$/.test(query)) return [];
+  const words = query.split(" ");
+  const matches = [];
+  for (const [question, rows] of historyIndex(atlas)) {
+    const reports = rows.filter(r => words.every(word => r.terms.includes(word)));
+    if (reports.length) matches.push({ question, reports });
+  }
+  return matches;
+}
+
 export function catalogue({ atlas, assertions }, assayScope) {
   const records = [];
   function add(title, sub, keywords, target, identifiers = []) {
@@ -35,6 +83,12 @@ export function catalogue({ atlas, assertions }, assayScope) {
   for (const q of atlas.research_questions) {
     const keywords = [q.id, q.node, q.question, nodes.get(q.node)?.label];
     for (const f of q.findings || []) keywords.push(f.id, f.observation, f.locator, f.analysis);
+    if (q.investigation) {
+      const h = q.investigation;
+      keywords.push("investigation history", h.conclusion, h.next_check,
+        ...(h.milestones || []).flatMap(step => [step.observed, step.limit]),
+        ...historyIndex(atlas).get(q).flatMap(r => [r.terms, r.title]));
+    }
     const trace = q.contact_trace;
     if (trace) {
       keywords.push("retina synapse ribbon", ...trace.morphology.probes.map(p => p.segment));
@@ -42,9 +96,12 @@ export function catalogue({ atlas, assertions }, assayScope) {
     }
     const leads = q.findings?.length ? ` · ${q.findings.length} research lead${q.findings.length === 1 ? "" : "s"}` : "";
     const { access } = atlas.question_states[q.id];
-    add(q.title, access === "table" ? "Research · Aggregate table · Full review available locally"
-      : access === "sources" ? "Research · Sources only · Review available locally"
-      : `Research · ${cleanLabel(q.work)} · ${cleanLabel(q.status)} answer${leads}`,
+    const label = access === "table" ? "Research · Aggregate table · Full review available locally"
+      : access === "sources" ? "Research · Summary and sources · Full review available locally"
+      : `Research · ${cleanLabel(q.work)} · ${cleanLabel(q.status)} answer${leads}`;
+    const h = q.investigation;
+    const detail = h?.entries ? h.entries.map(e => e.label).join(", ") : h?.as_of;
+    add(q.title, h ? `${label} · Investigation history · ${detail}` : label,
       keywords, view("research", { question: q.id }));
     for (const c of q.robustness?.checks || []) {
       add(c.choice, `Analytical robustness · ${c.endpoint}`, ["analytical robustness", c.label, c.endpoint, c.analysis, c.kind],
@@ -220,7 +277,8 @@ export function setupSearch(model, dispatch, state, assayScope) {
     const header = group ? `<button type="button" data-group="">← Browse all</button> ${esc(groups[group])}`
       : text ? "Search results" : "Browse the atlas";
     box.innerHTML = `<div class="search-title">${header}</div>` + (text || group
-      ? hits.map(result).join("") || '<p class="search-empty">No matches. Try a shorter name or abbreviation. For a citation ID, search the Evidence ledger.</p>'
+      ? (hits.map(result).join("") + (/^investigation histor(y|ies)$/i.test(text)
+        ? '<button type="button" class="search-hit" data-group="research">Browse all research questions and histories →</button>' : "")) || '<p class="search-empty">No matches. Try a shorter name or abbreviation. For a citation ID, search the Evidence ledger.</p>'
       : Object.entries(groups).map(([tab, label]) =>
         `<button type="button" class="search-hit" data-group="${tab}"><strong>${label}</strong>
           <span class="search-action">${records.filter(r => r.tab === tab).length} →</span></button>`).join(""));

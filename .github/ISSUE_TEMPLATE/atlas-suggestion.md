@@ -10,7 +10,7 @@ credentials, private links, unpublished material and attachments.
 -->
 
 ### Revision and view
-<!-- Use the welcome footer and Copy link. For example, 28a59f9, #tab=systems&system=light.
+<!-- Use the welcome footer and Copy link. For example, 7ce8948, #tab=systems&system=light.
 For an open ledger claim use Copy claim without search. Otherwise clear search first. Include only the fragment. Leave out host, q= and sensitive parameters. -->
 
 ### What happened?

@@ -1,6 +1,6 @@
 # brain-map preview
 
-What can a connection tell us? Trace a line on the map back to the experiment behind it and check what it establishes about humans. This public preview is a snapshot of the AI-assisted atlas at revision `1a84663`. No GitHub account is needed to download or run it.
+What can a connection tell us? Trace a line on the map back to the experiment behind it and check what it establishes about humans. This public preview is a snapshot of the AI-assisted atlas at revision `7ce8948`. No GitHub account is needed to download or run it.
 
 **Sending an agent?** Give it [this short handoff](brain-map-agent-handoff.txt). **Agents start with [AGENTS.md](AGENTS.md)** for a browser or data-only review. One concrete observation is enough.
 
@@ -27,6 +27,10 @@ Choose **Open the atlas**. What would you show a colleague? Record what you thin
 After that, try the guided example, [team guide](http://127.0.0.1:8000/team/) or [data walkthrough](EXPLORING.md). Distinguish what a study observed from what it establishes about humans. Preview feedback and AI readings carry no formal human review credit.
 
 Send a private note to the person who asked for the review, or follow [CONTRIBUTING.md](CONTRIBUTING.md) to suggest a change. **GitHub issues and the posting account are public.** Keep personal information, first impressions and unpublished material private. The **Suggest a change** tool only prepares a local draft.
+
+## Investigation history
+
+Each of the 38 research questions has a dated history. After your first look, try [the LGN–V1 question](http://127.0.0.1:8000/#tab=research&question=rq-vision). Select a step and expand **Related sources** to see what the AI reviewers read and which uncertainties remain. The [data walkthrough](EXPLORING.md#investigation-history) covers the same records for agents.
 
 ## About this snapshot
 
